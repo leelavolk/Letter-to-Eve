@@ -1,0 +1,3174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="">
+    <meta property="og:title" content="Can this code be translated💌">
+    <meta property="og:description" content="You have a special letter">
+    <meta property="og:image" content="">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Valentine Letter 💌</title>
+    <link href="https://fonts.googleapis.com/css2?family=VT323&family=Fredoka:wght@400;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --pink-light: #FFE5EC;
+            --pink-medium: #FFB3C6;
+            --pink-dark: #FF8FAB;
+            --red-heart: #E63946;
+            --coral: #FF6B9D;
+            --cream: #FFF8F0;
+            --shadow: rgba(230, 57, 70, 0.2);
+        }
+
+        body {
+            font-family: 'Fredoka', sans-serif;
+            overflow: hidden;
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+            background: var(--pink-light);
+        }
+        /* Camera container for Page 1 */
+        .camera-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 5;
+            display: none;
+        }
+
+        .camera-container.active {
+            display: block;
+        }
+
+        #videoElement {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transform: scaleX(-1);
+        }
+
+        #gestureCanvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            transform: scaleX(-1);
+            pointer-events: none;
+        }
+
+        .gesture-instruction {
+            position: absolute;
+            bottom: 30px;                      /* Changed from 150px to 30px - moves to bottom */
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(255,255,255,0.95);
+            padding: 12px 30px;                /* Changed from 25px 50px - smaller padding */
+            border-radius: 50px;
+            font-size: 1em;                    /* Changed from 1.4em - smaller text */
+            color: var(--red-heart);
+            box-shadow: 0 10px 30px var(--shadow);
+            animation: pulse 2s infinite;
+            z-index: 10;
+            font-weight: 600;
+            text-align: center;
+        }
+
+        .camera-loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: white;
+            font-size: 1.5em;
+            text-align: center;
+            background: rgba(0,0,0,0.7);
+            padding: 30px 50px;
+            border-radius: 20px;
+            z-index: 15;
+            display: none;
+        }
+        /* Floating hearts background */
+        .hearts-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .heart-float {
+            position: absolute;
+            font-size: 20px;
+            animation: float-up 8s infinite;
+            opacity: 0;
+        }
+
+        @keyframes float-up {
+            0% {
+                transform: translateY(100vh) rotate(0deg);
+                opacity: 0;
+            }
+            10% {
+                opacity: 0.6;
+            }
+            90% {
+                opacity: 0.6;
+            }
+            100% {
+                transform: translateY(-100px) rotate(360deg);
+                opacity: 0;
+            }
+        }
+
+        /* Pages */
+        .page {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.6s ease;
+            z-index: 10;
+        }
+
+        .page.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        /* Page 1: Envelope */
+        .envelope-container {
+            text-align: center;
+            animation: gentle-bounce 3s ease-in-out infinite;
+        }
+
+        @keyframes gentle-bounce {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-15px); }
+        }
+
+        .envelope {
+            width: 280px;
+            height: 180px;
+            position: relative;
+            cursor: pointer;
+            transition: transform 0.3s ease, filter 0.3s ease;
+            filter: drop-shadow(0 10px 30px var(--shadow));
+            margin: 0 auto;
+        }
+
+        .envelope:hover {
+            transform: scale(1.08) rotate(-2deg);
+            filter: drop-shadow(0 15px 40px var(--shadow));
+        }
+
+        .envelope-body {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, var(--pink-medium) 0%, var(--coral) 100%);
+            border-radius: 8px;
+            position: relative;
+            border: 4px solid var(--red-heart);
+        }
+
+        .envelope-flap {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 136px solid transparent;
+            border-right: 136px solid transparent;
+            border-top: 86px solid var(--red-heart);
+        }
+
+        .heart-seal {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 48px;
+            animation: pulse-heart 1.5s ease-in-out infinite;
+        }
+
+        @keyframes pulse-heart {
+            0%, 100% { transform: translate(-50%, -50%) scale(1); }
+            50% { transform: translate(-50%, -50%) scale(1.1); }
+        }
+
+        .envelope-label {
+            margin-top: 30px;
+            font-family: 'VT323', monospace;
+            font-size: 28px;
+            color: var(--red-heart);
+            text-shadow: 2px 2px 0 var(--pink-medium);
+            letter-spacing: 2px;
+        }
+
+        /* Page 2: Question */
+        .question-container {
+            text-align: center;
+            max-width: 600px;
+            padding: 40px;
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 30px;
+            border: 5px solid var(--coral);
+            box-shadow: 0 20px 60px var(--shadow);
+            animation: scale-in 0.5s ease;
+        }
+
+        @keyframes scale-in {
+            from {
+                transform: scale(0.8);
+                opacity: 0;
+            }
+            to {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        .pixel-animation-container {
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        #pixelCanvas {
+            border: 3px solid var(--coral);
+            border-radius: 12px;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+            background: #B4D4E1;
+            box-shadow: 0 8px 20px var(--shadow);
+        }
+
+        #pixelCanvasPage2 {
+            border: 4px solid var(--coral);
+            border-radius: 15px;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+            background: #B4D4E1;
+            box-shadow: 0 8px 20px var(--shadow);
+        }
+
+        #pixelCanvasPage4 {
+            border: 3px solid var(--coral);
+            border-radius: 12px;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+            background: #4a4a4a;
+            box-shadow: 0 8px 20px var(--shadow);
+        }
+
+        .question-text {
+            font-size: 32px;
+            color: #2D2D2D;
+            margin-bottom: 40px;
+            font-weight: 600;
+            line-height: 1.4;
+        }
+
+        .buttons {
+            display: flex;
+            gap: 30px;
+            justify-content: center;
+            position: relative;
+            min-height: 80px;
+        }
+
+        .btn {
+            padding: 18px 50px;
+            font-size: 24px;
+            font-family: 'Fredoka', sans-serif;
+            font-weight: 600;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.15);
+            position: relative;
+        }
+
+        .btn-yes {
+            background: linear-gradient(135deg, #E0E0E0 0%, #BDBDBD 100%);
+            color: #666;
+        }
+
+        .btn-no {
+            background: linear-gradient(135deg, var(--red-heart) 0%, var(--coral) 100%);
+            color: white;
+        }
+
+        .btn-no:hover {
+            transform: translateY(-3px) scale(1.05);
+            box-shadow: 0 10px 30px var(--shadow);
+        }
+
+        .btn-no:active {
+            transform: translateY(-1px) scale(1.02);
+        }
+
+        /* Page 3: Success */
+        .success-container {
+            text-align: center;
+            max-width: 320px;
+            padding: 20px;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 229, 236, 0.95) 100%);
+            border-radius: 20px;
+            border: 6px solid var(--red-heart);
+            box-shadow: 0 25px 70px var(--shadow);
+            animation: celebrate 0.6s ease;
+        }
+
+        @keyframes celebrate {
+            0% {
+                transform: scale(0.5) rotate(-10deg);
+                opacity: 0;
+            }
+            60% {
+                transform: scale(1.05) rotate(3deg);
+            }
+            100% {
+                transform: scale(1) rotate(0deg);
+                opacity: 1;
+            }
+        }
+
+        .window-header {
+            background: linear-gradient(135deg, var(--coral) 0%, var(--red-heart) 100%);
+            padding: 6px 16px;
+            border-radius: 14px 14px 0 0;
+            margin: -32px -26px 14px -26px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            border-bottom: 6px solid var(--red-heart);
+            border-left: 6px solid var(--red-heart);
+            border-right: 6px solid var(--red-heart);
+            border-top: 0;
+            padding-top: 12px;
+            padding-bottom: 30px;
+        }
+
+        .window-dots {
+            display: flex;
+            gap: 8px;
+        }
+
+        .dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            border: 2px solid rgba(255, 255, 255, 0.5);
+        }
+
+        .dot:nth-child(1) { background: #FF5F57; }
+        .dot:nth-child(2) { background: #FFBD2E; }
+        .dot:nth-child(3) { background: #28CA42; }
+
+        .window-title {
+            font-family: 'VT323', monospace;
+            font-size: 22px;
+            color: white;
+            letter-spacing: 2px;
+            text-shadow: 2px 2px 0 rgba(0,0,0,0.2);
+        }
+
+        .hearts-row {
+            display: flex;
+            justify-content: center;
+            gap: 6px;
+            margin-bottom: 10px;
+            font-size: 26px;
+            animation: hearts-appear 0.8s ease;
+        }
+
+        @keyframes hearts-appear {
+            from {
+                transform: scale(0);
+                opacity: 0;
+            }
+            to {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        .hearts-row span {
+            display: inline-block;
+            animation: bounce 0.6s ease infinite;
+        }
+
+        .hearts-row span:nth-child(1) { animation-delay: 0s; }
+        .hearts-row span:nth-child(2) { animation-delay: 0.1s; }
+        .hearts-row span:nth-child(3) { animation-delay: 0.2s; }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .success-cat {
+            font-size: 100px;
+            margin-bottom: 15px;
+        }
+
+        .success-cat img {
+            animation: happy-bounce 0.8s ease infinite;
+        }
+
+        @keyframes happy-bounce {
+            0%, 100% { transform: translateY(0) scale(1); }
+            50% { transform: translateY(-15px) scale(1.05); }
+        }
+
+        .success-title {
+            font-size: 26px;
+            color: var(--red-heart);
+            margin-bottom: 10px;
+            font-weight: 600;
+            text-shadow: 3px 3px 0 var(--pink-medium);
+            animation: slide-in 0.6s ease;
+        }
+
+        @keyframes slide-in {
+            from {
+                transform: translateX(-50px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        .date-info {
+            background: rgba(255, 179, 198, 0.4);
+            padding: 8px 12px;
+            border-radius: 16px;
+            margin-top: 10px;
+            border: 3px solid var(--pink-dark);
+        }
+
+        .date-info p {
+            font-size: 13px;
+            color: #2D2D2D;
+            line-height: 1.5;
+            font-weight: 500;
+        }
+
+        .date-info strong {
+            color: var(--red-heart);
+            font-weight: 600;
+        }
+
+        .explore-btn {
+            padding: 8px 20px;
+            font-size: 13px;
+            font-weight: 600;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: 'Fredoka', sans-serif;
+            box-shadow: 0 8px 20px var(--shadow);
+            background: linear-gradient(135deg, var(--red-heart), #C62838);
+            color: white;
+            margin-top: 10px;
+        }
+
+        .explore-btn:hover {
+            transform: translateY(-5px) scale(1.05);
+            box-shadow: 0 12px 30px var(--shadow);
+        }
+
+        /* Back Button */
+        .back-btn {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            padding: 8px 18px;
+            font-size: 16px;
+            font-weight: 600;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: 'Fredoka', sans-serif;
+            box-shadow: 0 4px 15px var(--shadow);
+            background: linear-gradient(135deg, var(--pink-medium), var(--pink-dark));
+            color: white;
+            z-index: 100;
+        }
+
+        .back-btn:hover {
+            transform: translateY(-3px) scale(1.05);
+            box-shadow: 0 6px 20px var(--shadow);
+        }
+
+        .back-btn::before {
+            content: '← ';
+        }
+
+        /* Page 4: New Choice */
+        .pixel-animation-container {
+            margin-bottom: 20px;
+        }
+        
+        .choice-container {
+            text-align: center;
+            max-width: 360px;
+            padding: 25px;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 25px;
+            border: 5px solid var(--coral);
+            box-shadow: 0 20px 60px var(--shadow);
+            animation: scale-in 0.5s ease;
+        }
+
+        .choice-title {
+            font-size: 28px;
+            color: var(--red-heart);
+            margin-bottom: 25px;
+            font-weight: 600;
+        }
+
+        .choice-buttons {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+        }
+
+        .final-choice-btn {
+            padding: 15px 35px;
+            font-size: 18px;
+            font-weight: 600;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: 'Fredoka', sans-serif;
+            box-shadow: 0 8px 20px var(--shadow);
+        }
+
+        #btnFinalYes {
+            background: linear-gradient(135deg, #4CAF50, #45a049);
+            color: white;
+        }
+
+        #btnFinalNo {
+            background: linear-gradient(135deg, #f44336, #da190b);
+            color: white;
+        }
+
+        .final-choice-btn:hover {
+            transform: translateY(-5px) scale(1.05);
+            box-shadow: 0 12px 30px var(--shadow);
+        }
+
+        /* Page 5: Message */
+        .message-container {
+            text-align: center;
+            max-width: 650px;
+            width: 90%;
+            padding: 30px 40px;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            border: 5px solid var(--coral);
+            box-shadow: 0 20px 60px var(--shadow);
+            animation: scale-in 0.5s ease;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .message-title {
+            font-size: 28px;
+            color: var(--red-heart);
+            margin-bottom: 18px;
+            font-weight: 600;
+        }
+
+        .message-text {
+            font-size: 16px;
+            color: #333;
+            line-height: 1.7;
+            text-align: left;
+            padding: 18px;
+            background: rgba(255, 229, 236, 0.3);
+            border-radius: 12px;
+            margin-bottom: 15px;
+            max-height: 250px;
+            overflow-y: auto;
+        }
+
+        .message-text::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .message-text::-webkit-scrollbar-track {
+            background: rgba(255, 179, 198, 0.3);
+            border-radius: 10px;
+        }
+
+        .message-text::-webkit-scrollbar-thumb {
+            background: var(--coral);
+            border-radius: 10px;
+        }
+
+        .message-text::-webkit-scrollbar-thumb:hover {
+            background: var(--red-heart);
+        }
+
+        .gift-btn {
+            padding: 12px 35px;
+            font-size: 18px;
+            font-weight: 600;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: 'Fredoka', sans-serif;
+            box-shadow: 0 8px 20px var(--shadow);
+            background: linear-gradient(135deg, var(--red-heart), #C62838);
+            color: white;
+            margin-top: 10px;
+        }
+
+        .gift-btn:hover {
+            transform: translateY(-3px) scale(1.05);
+            box-shadow: 0 12px 30px var(--shadow);
+        }
+
+        /* Coupon Popup */
+        .coupon-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 10000;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .coupon-overlay.show {
+            display: flex;
+        }
+
+        .coupon-popup {
+            background: linear-gradient(135deg, #fff 0%, #ffe5ec 100%);
+            border-radius: 30px;
+            padding: 40px;
+            max-width: 500px;
+            width: 90%;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            border: 6px dashed var(--coral);
+            position: relative;
+            animation: popIn 0.4s ease;
+            text-align: center;
+        }
+
+        .coupon-close {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            width: 40px;
+            height: 40px;
+            border: none;
+            background: var(--red-heart);
+            color: white;
+            font-size: 24px;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            line-height: 1;
+        }
+
+        .coupon-close:hover {
+            transform: rotate(90deg) scale(1.1);
+            background: #C62838;
+        }
+
+        .coupon-header {
+            font-size: 30px;
+            font-weight: 600;
+            color: var(--red-heart);
+            margin-bottom: 30px;
+            text-shadow: 2px 2px 0 var(--pink-medium);
+        }
+
+        .coupon-body {
+            background: white;
+            padding: 40px 30px;
+            border-radius: 20px;
+            border: 4px solid var(--coral);
+            margin-bottom: 20px;
+        }
+
+        .coupon-icon {
+            font-size: 80px;
+            margin-bottom: 20px;
+        }
+
+        .coupon-offer {
+            font-size: 42px;
+            font-weight: 700;
+            color: var(--red-heart);
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 0 var(--pink-light);
+        }
+
+        .coupon-message {
+            font-size: 24px;
+            color: #333;
+            line-height: 1.6;
+            font-weight: 500;
+        }
+
+        .coupon-footer {
+            font-size: 18px;
+            color: var(--coral);
+            font-style: italic;
+            font-weight: 500;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes popIn {
+            0% {
+                transform: scale(0.5);
+                opacity: 0;
+            }
+            50% {
+                transform: scale(1.05);
+            }
+            100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        /* Page 6: GIF */
+        .gif-container {
+            text-align: center;
+            max-width: 800px;
+            padding: 50px;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 30px;
+            border: 5px solid var(--coral);
+            box-shadow: 0 20px 60px var(--shadow);
+            animation: scale-in 0.5s ease;
+        }
+
+        .gif-title {
+            font-size: 42px;
+            color: var(--red-heart);
+            margin-bottom: 30px;
+            font-weight: 600;
+        }
+
+        .gif-placeholder {
+            width: 100%;
+            max-width: 500px;
+            height: 400px;
+            background: linear-gradient(135deg, var(--pink-light), var(--pink-medium));
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            color: var(--red-heart);
+            margin: 0 auto;
+            border: 3px dashed var(--coral);
+        }
+
+        .gif-image {
+            width: 100%;
+            max-width: 500px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px var(--shadow);
+            display: none;
+            margin: 0 auto;
+        }
+
+        .gif-image.show {
+            display: block;
+        }
+
+        /* Page 7: Rainy Night */
+        .rainy-container {
+            text-align: center;
+            max-width: 360px;
+            padding: 25px;
+            background: linear-gradient(135deg, rgba(26, 26, 46, 0.95) 0%, rgba(52, 73, 94, 0.95) 100%);
+            border-radius: 25px;
+            border: 5px solid #34495e;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+            animation: scale-in 0.5s ease;
+        }
+
+        .rainy-animation-container {
+            margin-bottom: 20px;
+        }
+
+        .rainy-title {
+            font-size: 28px;
+            color: #ffffff;
+            margin-bottom: 25px;
+            font-weight: 600;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+
+        .rainy-buttons {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            position: relative;
+            height: 60px;
+            align-items: center;
+        }
+
+        .rainy-choice-btn {
+            padding: 15px 35px;
+            font-size: 18px;
+            font-weight: 600;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: 'Fredoka', sans-serif;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        #btnRainyYes {
+            background: linear-gradient(135deg, #4CAF50, #45a049);
+            color: white;
+            z-index: 1;
+        }
+
+        #btnRainyNo {
+            background: linear-gradient(135deg, #f44336, #da190b);
+            color: white;
+            transition: transform 0.4s ease;
+            z-index: 2;
+        }
+
+        #btnRainyYes:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(76, 175, 80, 0.4);
+        }
+
+        #pixelCanvasPage7 {
+            border: 3px solid #34495e;
+            border-radius: 12px;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+            background: #1a1a2e;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+        }
+
+        /* Confetti */
+        .confetti {
+            position: fixed;
+            width: 10px;
+            height: 10px;
+            background: var(--red-heart);
+            position: absolute;
+            animation: confetti-fall 3s ease-out forwards;
+            z-index: 1000;
+        }
+
+        @keyframes confetti-fall {
+            to {
+                transform: translateY(100vh) rotate(360deg);
+                opacity: 0;
+            }
+        }
+        /* Tell You Button */
+        .tell-you-btn {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            padding: 8px 18px;
+            font-size: 16px;
+            font-weight: 600;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: 'Fredoka', sans-serif;
+            box-shadow: 0 4px 15px var(--shadow);
+            background: linear-gradient(135deg, var(--pink-medium), var(--pink-dark));
+            color: white;
+            z-index: 100;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .tell-you-btn:hover {
+            transform: translateY(-3px) scale(1.05);
+            box-shadow: 0 6px 20px var(--shadow);
+        }
+
+        /* Mobile responsive */
+        @media (max-width: 768px) {
+            .envelope {
+                width: 240px;
+                height: 150px;
+            }
+
+            .envelope-flap {
+                border-left: 116px solid transparent;
+                border-right: 116px solid transparent;
+                border-top: 71px solid var(--red-heart);
+            }
+
+            .question-container,
+            .success-container,
+            .choice-container,
+            .message-container,
+            .gif-container {
+                padding: 30px 20px;
+                margin: 20px;
+            }
+
+            .question-text,
+            .choice-title {
+                font-size: 26px;
+            }
+
+            .buttons,
+            .choice-buttons {
+                flex-direction: column;
+                gap: 15px;
+                height: auto;
+            }
+
+            .btn,
+            .final-choice-btn {
+                width: 100%;
+                padding: 15px 30px;
+                font-size: 20px;
+            }
+
+            .btn-no {
+                position: relative;
+            }
+
+            .success-title,
+            .message-title,
+            .gif-title {
+                font-size: 36px;
+            }
+
+            .date-info p,
+            .message-text {
+                font-size: 18px;
+            }
+
+            .back-btn {
+                top: 10px;
+                left: 10px;
+                padding: 6px 14px;
+                font-size: 14px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <audio id="bgMusic" loop muted>
+    <source src="Love Language1.mp3" type="audio/mpeg">
+    </audio>
+    <!-- Floating hearts background -->
+    <div class="hearts-bg" id="heartsBg"></div>
+
+    <!-- Page 1: Envelope -->
+    <div class="page active" id="page1">
+        <!-- Camera for gesture detection -->
+        <div class="camera-container" id="cameraContainer">
+            <div class="camera-loading" id="cameraLoading">
+                <p>Loading camera...</p>
+                <p style="font-size: 0.8em; margin-top: 10px;">Please allow camera access</p>
+            </div>
+            <video id="videoElement" autoplay playsinline></video>
+            <canvas id="gestureCanvas"></canvas>
+            <div class="gesture-instruction" id="gestureInstruction">
+                Make a hand heart to open the letter 🫶
+            </div>
+        </div>
+
+        <div class="envelope-container">
+            <div class="envelope" id="envelope">
+                <div class="envelope-body">
+                    <div class="envelope-flap"></div>
+                    <div class="heart-seal">❤️</div>
+                </div>
+            </div>
+            <div class="envelope-label">♡ Letter for You ♡</div>
+        </div>
+    </div>
+
+    <!-- Page 2: Question -->
+    <div class="page" id="page2">
+        <div class="question-container">
+            <div class="pixel-animation-container">
+                <canvas id="pixelCanvasPage2" width="300" height="300"></canvas>
+            </div>
+            <div class="question-text">Are you into anyone right now?</div>
+            <div class="buttons">
+                <button class="btn btn-no" id="btnNo">NO</button>
+                <button class="btn btn-yes" id="btnYes">YES</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Page 3: Success -->
+    <div class="page" id="page3">
+        <button class="back-btn" onclick="showPage(2)">Back</button>
+        <div class="success-container">
+            <div class="window-header">
+                <div class="window-dots">
+                    <div class="dot"></div>
+                    <div class="dot"></div>
+                    <div class="dot"></div>
+                </div>
+                <div class="window-title">LOVE</div>
+            </div>
+            <div class="hearts-row">
+                <span>❤️</span>
+                <span>❤️</span>
+                <span>❤️</span>
+            </div>
+            <div class="success-cat">
+                <canvas id="pixelCanvas" width="200" height="200" style="border-radius: 12px; image-rendering: pixelated; image-rendering: -moz-crisp-edges; image-rendering: crisp-edges;"></canvas>
+            </div>
+            <div class="success-title">Yippeeee!</div>
+            <div class="date-info">
+                <p>Cool, so I can try flirting with you then 😊</p>
+            </div>
+            <button class="explore-btn" onclick="showPage(4)">Explore more ✨</button>
+        </div>
+    </div>
+
+    <!-- Page 4: New Choice -->
+    <div class="page" id="page4">
+        <button class="back-btn" onclick="showPage(3)">Back</button>
+        <div class="choice-container">
+            <div class="pixel-animation-container">
+                <canvas id="pixelCanvasPage4" width="250" height="250" style="image-rendering: pixelated; image-rendering: -moz-crisp-edges; image-rendering: crisp-edges;"></canvas>
+            </div>
+            <div class="choice-title">Do you want to see something special? 💝</div>
+            <div class="choice-buttons">
+                <button class="final-choice-btn" id="btnFinalYes">Yes</button>
+                <button class="final-choice-btn" id="btnFinalNo">No</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Page 5: Your Message -->
+    <div class="page" id="page5">
+        <button class="back-btn" onclick="showPage(4)">Back</button>
+        <a href="https://youtu.be/fNtKNwBE3bY" target="_blank" class="tell-you-btn">Tell You 🎵</a>
+        <div class="message-container">
+            <div class="message-title">A Special Message For Eve 💌</div>
+            <div class="message-text">
+                <!-- Replace this with your actual message -->
+                <p>Happy Valentine’s Day na kubb 💕</p>
+                <br>
+                <p>I didn’t know what to get you, so I made this little website for you instead. I wanted to do something cute for you 😅</p>
+                <br>
+                <p>Honestly, I can’t really read you sometimes like, sometimes I feel like you might be interested, and sometimes I’m just overthinking everything lol. But I mean… you probably already know I like you. 🫶</p>
+                <br>
+                <p>I don’t know if you still think maybe we wouldn’t work out or something, but I just wanna say I’m being real with you. I really like you, and I’m actually trying here… so yeah, that’s me being a little shy but honest</p>
+                <br>
+                <p>You don’t have to tell me anything yet, we can just take it slow. Btw, I kinda wanna ask if you’re talking to anyone, but I’m too shy 55555. If there’s anything you wanna tell me, just tell me naa 😊</p>
+                <br>
+                <p>I hope you have the sweetest Valentine’s Day this year na!</p>
+                <br>
+                <p>Someone who likes you,</p>
+                <p>Volk❤️</p>
+            </div>
+            <button class="gift-btn" id="giftBtn">Gift for you 💝</button>
+        </div>
+    </div>
+
+    <!-- Coupon Popup -->
+    <div class="coupon-overlay" id="couponOverlay">
+        <div class="coupon-popup">
+            <button class="coupon-close" id="couponClose">✕</button>
+            <div class="coupon-header">🎁 Special Gift Coupon</div>
+            <div class="coupon-body">
+                <div class="coupon-icon">
+                    <img src="photo.jpg" alt="Matcha" style="width: 220px; height: 220px; object-fit: contain;">
+                </div>
+                <div class="coupon-offer">Free Matcha x1</div>
+                <div class="coupon-message">Just show this to Volk<br>the next time we meet 😊</div>
+            </div>
+            <div class="coupon-footer">Valid for one use ♥</div>
+        </div>
+    </div>
+
+    <!-- Page 6: GIF Page -->
+    <div class="page" id="page6">
+        <button class="back-btn" onclick="showPage(4)">Back</button>
+        <div class="gif-container">
+            <div class="gif-title">Here's something for you! 😊</div>
+            <!-- Placeholder - you'll replace this with your GIF -->
+            <div class="gif-placeholder">
+                Your GIF will appear here<br>
+                (Add your GIF URL in the code)
+            </div>
+            <!-- Uncomment and add your GIF URL below -->
+            <!-- <img src="YOUR_GIF_URL_HERE" alt="Special GIF" class="gif-image show"> -->
+        </div>
+    </div>
+
+    <!-- Page 7: Rainy Night Animation -->
+    <div class="page" id="page7">
+        <button class="back-btn" onclick="showPage(4)">Back</button>
+        <div class="rainy-container">
+            <div class="rainy-animation-container">
+                <canvas id="pixelCanvasPage7" width="250" height="250" style="image-rendering: pixelated; image-rendering: -moz-crisp-edges; image-rendering: crisp-edges;"></canvas>
+            </div>
+            <div class="rainy-title">Do you want to reconsider? 🥺</div>
+            <div class="rainy-buttons">
+                <button class="rainy-choice-btn" id="btnRainyYes">Yes</button>
+                <button class="rainy-choice-btn" id="btnRainyNo">No</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Hand Gesture Detection Code
+        const envelope = document.getElementById('envelope');
+        const bgMusic = document.getElementById('bgMusic');
+        const videoElement = document.getElementById('videoElement');
+        const gestureCanvas = document.getElementById('gestureCanvas');
+        const gestureCtx = gestureCanvas.getContext('2d');
+        const cameraContainer = document.getElementById('cameraContainer');
+        const cameraLoading = document.getElementById('cameraLoading');
+        const gestureInstruction = document.getElementById('gestureInstruction');
+
+        let heartDetectedFrames = 0;
+        const FRAMES_THRESHOLD = 15; // Require heart gesture for 15 frames
+        let cameraActive = false;
+
+        // Setup camera
+        async function setupCamera() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: { 
+                        width: 640, 
+                        height: 480,
+                        facingMode: 'user'
+                    }
+                });
+                videoElement.srcObject = stream;
+                
+                videoElement.onloadedmetadata = () => {
+                    cameraLoading.style.display = 'none';
+                    gestureCanvas.width = videoElement.videoWidth;
+                    gestureCanvas.height = videoElement.videoHeight;
+                };
+            } catch (error) {
+                console.error('Camera error:', error);
+                cameraLoading.innerHTML = `
+                    <div style="background: rgba(255,255,255,0.9); padding: 30px; border-radius: 20px; color: #333; max-width: 500px;">
+                        <h2 style="color: #ff1744; margin-bottom: 15px;">📷 Camera Access Needed</h2>
+                        <p style="margin-bottom: 15px;">please allow camera access </p>
+                        <p style="margin-top: 20px;">Or click the envelope to continue without gesture →</p>
+                    </div>
+                `;
+                // Allow clicking envelope as fallback
+                envelope.addEventListener('click', openLetterDirectly);
+            }
+        }
+
+        // MediaPipe Hands setup
+        const hands = new Hands({
+            locateFile: (file) => {
+                return `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`;
+            }
+        });
+
+        hands.setOptions({
+            maxNumHands: 2,
+            modelComplexity: 1,
+            minDetectionConfidence: 0.5,
+            minTrackingConfidence: 0.5
+        });
+
+        hands.onResults(onResults);
+
+        // Process hand tracking results
+        function onResults(results) {
+            gestureCtx.save();
+            gestureCtx.clearRect(0, 0, gestureCanvas.width, gestureCanvas.height);
+
+            if (results.multiHandLandmarks && results.multiHandLandmarks.length === 2) {
+                // Draw hand landmarks
+                for (const landmarks of results.multiHandLandmarks) {
+                    drawConnectors(gestureCtx, landmarks, HAND_CONNECTIONS, {color: '#FF69B4', lineWidth: 0.5});
+                    drawLandmarks(gestureCtx, landmarks, {color: '#FF1493', lineWidth: 0.5, radius: 2});
+                }
+
+                // Check for heart gesture
+                if (detectHeartGesture(results.multiHandLandmarks)) {
+                    heartDetectedFrames++;
+                    
+                    // Show progress feedback
+                    gestureInstruction.style.background = `linear-gradient(90deg, #4CAF50 ${(heartDetectedFrames/FRAMES_THRESHOLD)*100}%, rgba(255,255,255,0.95) ${(heartDetectedFrames/FRAMES_THRESHOLD)*100}%)`;
+                    
+                    if (heartDetectedFrames >= FRAMES_THRESHOLD) {
+                        openLetter();
+                    }
+                } else {
+                    heartDetectedFrames = 0;
+                    gestureInstruction.style.background = 'rgba(255,255,255,0.95)';
+                }
+            } else {
+                heartDetectedFrames = 0;
+                gestureInstruction.style.background = 'rgba(255,255,255,0.95)';
+            }
+
+            gestureCtx.restore();
+        }
+
+        // Detect heart gesture (relaxed version)
+        function detectHeartGesture(hands) {
+            if (hands.length !== 2) return false;
+
+            const hand1 = hands[0];
+            const hand2 = hands[1];
+
+            // Get thumb tips and index finger tips
+            const thumb1 = hand1[4];  // Thumb tip
+            const index1 = hand1[8];  // Index finger tip
+            const thumb2 = hand2[4];
+            const index2 = hand2[8];
+
+            // Calculate distances between key points
+            const thumbDistance = Math.sqrt(
+                Math.pow(thumb1.x - thumb2.x, 2) + 
+                Math.pow(thumb1.y - thumb2.y, 2)
+            );
+
+            const indexDistance = Math.sqrt(
+                Math.pow(index1.x - index2.x, 2) + 
+                Math.pow(index1.y - index2.y, 2)
+            );
+
+            // MORE RELAXED thresholds - fingers don't need to be as close
+            const isHeartShape = thumbDistance < 0.15 && indexDistance < 0.25;  // Increased from 0.1 and 0.15
+
+            // REMOVED the strict hand position check - now only checks if thumbs touch
+            // This allows your other fingers to be in any position
+            
+            return isHeartShape;
+        }
+
+        function openLetter() {
+            if (cameraActive) {
+                cameraActive = false;
+                
+                // Stop camera
+                if (videoElement.srcObject) {
+                    videoElement.srcObject.getTracks().forEach(track => track.stop());
+                }
+                
+                // แค่ unmute เพลงที่เล่นอยู่แล้ว (ไม่ restart)
+                bgMusic.muted = false;
+                console.log("Music unmuted!");
+                
+                createConfetti();
+                
+                setTimeout(() => {
+                    cameraContainer.classList.remove('active');
+                    showPage(2);
+                }, 500);
+            }
+        }
+
+        // Fallback: open letter by clicking
+        function openLetterDirectly() {
+            if (videoElement.srcObject) {
+                videoElement.srcObject.getTracks().forEach(track => track.stop());
+            }
+            
+            // เล่นเพลงแบบปกติ (สำหรับกรณี fallback)
+            bgMusic.muted = false;
+            if (bgMusic.paused) {
+                bgMusic.play().catch(function(error) {
+                    console.log("Music play failed");
+                });
+            }
+            
+            cameraContainer.classList.remove('active');
+            showPage(2);
+        }
+
+        // Helper functions for drawing hand landmarks
+        function drawConnectors(ctx, landmarks, connections, style) {
+            for (const connection of connections) {
+                const start = landmarks[connection[0]];
+                const end = landmarks[connection[1]];
+                
+                ctx.beginPath();
+                ctx.moveTo(start.x * gestureCanvas.width, start.y * gestureCanvas.height);
+                ctx.lineTo(end.x * gestureCanvas.width, end.y * gestureCanvas.height);
+                ctx.strokeStyle = style.color;
+                ctx.lineWidth = style.lineWidth;
+                ctx.stroke();
+            }
+        }
+
+        function drawLandmarks(ctx, landmarks, style) {
+            for (const landmark of landmarks) {
+                ctx.beginPath();
+                ctx.arc(
+                    landmark.x * gestureCanvas.width,
+                    landmark.y * gestureCanvas.height,
+                    style.radius,
+                    0,
+                    2 * Math.PI
+                );
+                ctx.fillStyle = style.color;
+                ctx.fill();
+            }
+        }
+
+        const HAND_CONNECTIONS = [
+            [0, 1], [1, 2], [2, 3], [3, 4],
+            [0, 5], [5, 6], [6, 7], [7, 8],
+            [0, 9], [9, 10], [10, 11], [11, 12],
+            [0, 13], [13, 14], [14, 15], [15, 16],
+            [0, 17], [17, 18], [18, 19], [19, 20],
+            [5, 9], [9, 13], [13, 17]
+        ];
+
+        // Camera feed to MediaPipe
+        let camera;
+        function startCamera() {
+            camera = new Camera(videoElement, {
+                onFrame: async () => {
+                    await hands.send({image: videoElement});
+                },
+                width: 640,
+                height: 480
+            });
+            camera.start();
+        }
+
+        envelope.addEventListener('click', function() {
+            if (!cameraActive) {
+                // เล่นเพลงแบบ muted ก่อน (เพื่อ unlock audio บน iOS)
+                bgMusic.currentTime = 0;
+                bgMusic.muted = true;
+                const playPromise = bgMusic.play();
+                
+                if (playPromise !== undefined) {
+                    playPromise.then(() => {
+                        console.log("Audio unlocked (muted) - ready for unmute after gesture");
+                    }).catch(error => {
+                        console.log("Audio unlock failed:", error);
+                    });
+                }
+                
+                cameraActive = true;
+                cameraContainer.classList.add('active');
+                setupCamera().then(() => {
+                    startCamera();
+                });
+            }
+        });
+        
+        // Pixel Art Animation Code
+        const canvas = document.getElementById('pixelCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        let currentFrame = 0;
+        let animationInterval = null;
+        let isPlaying = false;
+        
+        const pixelSize = 3.33;
+        
+        // Page 2 Animation Code
+        const canvasPage2 = document.getElementById('pixelCanvasPage2');
+        const ctxPage2 = canvasPage2.getContext('2d');
+        
+        let currentFramePage2 = 0;
+        let animationIntervalPage2 = null;
+        let isPlayingPage2 = false;
+        
+        const pixelSizePage2 = 5;
+        
+        const colorsPage3 = {
+            manHairDark: '#4a3a4a',
+            manHairMid: '#6b4f5e',
+            manHairLight: '#8b6f7e',
+            manSkin: '#f4c4a0',
+            manSkinDark: '#d9a882',
+            manShirtDark: '#2b5f6f',
+            manShirtMid: '#3d7f8f',
+            manShirtLight: '#5fa9bf',
+            manPantsDark: '#4a6872',
+            manPantsMid: '#5d8592',
+            manShoe: '#3a2a2a',
+            girlHairDark: '#4a3640',
+            girlHairMid: '#6b4f5e',
+            girlHairLight: '#8b6972',
+            girlSkin: '#f9d5b8',
+            girlSkinDark: '#e6bc9a',
+            girlShirtRed: '#d94040',
+            girlShirtDark: '#a82f2f',
+            girlPantsDark: '#3a3a4a',
+            girlPantsMid: '#4f4f5f',
+            girlShoe: '#8b5a3a',
+            flowerRed: '#ff4060',
+            flowerPink: '#ff6f8f',
+            flowerDark: '#d93050',
+            flowerGreen: '#5fb584',
+            flowerGreenDark: '#4a9568',
+            pot: '#e8e8e8',
+            potDark: '#c8c8c8',
+            heart: '#ff69b4',
+            heartDark: '#ff1493',
+            black: '#2a2a3a',
+            white: '#ffffff',
+            blush: '#ffb5c5'
+        };
+        
+        const colorsPage2 = {
+            manHairDark2: '#3a2a2a',
+            manHairMid2: '#5a4a4a',
+            manSkin2: '#f4c4a0',
+            manSkinDark2: '#d9a882',
+            manShirtBlue: '#4a7fa8',
+            manShirtLight2: '#6a9fc8',
+            manShirtDark2: '#2a5f88',
+            manPantsDark2: '#3a3a4a',
+            manPantsMid2: '#5a5a6a',
+            manShoe2: '#2a2a2a',
+            benchWood: '#8b6f47',
+            benchWoodDark: '#6b4f27',
+            benchWoodLight: '#ab8f67',
+            benchLeg: '#5a4a2a',
+            basketBrown: '#8b6f47',
+            basketBrownDark: '#6b4f27',
+            bulbYellow: '#ffff00',
+            bulbYellowLight: '#ffff99',
+            bulbGray: '#cccccc',
+            bulbGrayDark: '#999999',
+            farmerHatStraw: '#e6d19a',
+            farmerHatDark: '#c4a777',
+            farmerShirtRed: '#d94040',
+            farmerShirtCheck: '#a82f2f',
+            farmerOveralls: '#4a6fa8',
+            farmerOverallsDark: '#2a4f88',
+            roseDarkRed: '#a82f2f',
+            roseRed: '#d94040',
+            roseBrightRed: '#ff4444',
+            stemGreen: '#4a7a3a',
+            stemGreenDark: '#2a5a1a',
+            leafGreen: '#6fba4f',
+            leafGreenDark: '#4a9a2a',
+            grassGreen: '#7cb342',
+            grassDark: '#558b2f',
+            black2: '#000000',
+            white2: '#ffffff',
+            sky: '#B4D4E1'
+        };
+        
+        // Page 4 Animation Code - Shy Couple
+        const canvasPage4 = document.getElementById('pixelCanvasPage4');
+        const ctxPage4 = canvasPage4.getContext('2d');
+        
+        let currentFramePage4 = 0;
+        let animationIntervalPage4 = null;
+        let isPlayingPage4 = false;
+        
+        const pixelSizePage4 = 4.17;
+        
+        const colorsPage4 = {
+            manHairDark4: '#2a1a1a',
+            manSkin4: '#f4c4a0',
+            manSkinDark4: '#d9a882',
+            manSuitBlack: '#1a1a1a',
+            manSuitGray: '#3a3a3a',
+            manShirtWhite: '#ffffff',
+            manShirtGray: '#e5e5e5',
+            manPantsBlack: '#0a0a0a',
+            manShoe4: '#000000',
+            womanHairDark4: '#000000',
+            womanHairMid4: '#1a1a1a',
+            womanSkin4: '#f9d5b8',
+            womanSkinDark4: '#e6bc9a',
+            womanDressBlue: '#b4d4e8',
+            womanDressBlueDark: '#8fb4d4',
+            womanDressBlueLight: '#d4e8f4',
+            womanShoe4: '#8fb4d4',
+            wallGray: '#4a4a4a',
+            carpetRed: '#8b1a1a',
+            carpetRedDark: '#6b0a0a',
+            carpetRedLight: '#ab2a2a',
+            goldAccent: '#d4af37',
+            goldAccentDark: '#b8941f',
+            goldAccentLight: '#f0c850',
+            crystalWhite: '#ffffff',
+            crystalYellow: '#fffacd',
+            pianoBlack: '#1a1a1a',
+            pianoBlackLight: '#2a2a2a',
+            pianoWhite: '#f5f5f5',
+            blush: '#e6b5c0',
+            matchaGreen: '#88b04b',
+            matchaGreenLight: '#a8c96a',
+            matchaWhite: '#f5f5f0',
+            matchaWhiteDark: '#e5e5d0',
+            black4: '#000000'
+        };
+        
+        function drawPixelPage2(x, y, color) {
+            ctxPage2.fillStyle = color;
+            ctxPage2.fillRect(x * pixelSizePage2, y * pixelSizePage2, pixelSizePage2, pixelSizePage2);
+        }
+        
+        function clearCanvasPage2() {
+            ctxPage2.fillStyle = '#B4D4E1';
+            ctxPage2.fillRect(0, 0, canvasPage2.width, canvasPage2.height);
+        }
+        
+        function drawGrassPage2() {
+            for (let x = 0; x < 60; x++) {
+                for (let y = 40; y < 60; y++) {
+                    drawPixelPage2(x, y, colorsPage2.grassGreen);
+                }
+            }
+        }
+        
+        function drawBenchPage2() {
+            const x = 35;
+            const y = 40;
+            
+            for (let i = 0; i < 10; i++) {
+                drawPixelPage2(x + i, y, colorsPage2.benchWood);
+                drawPixelPage2(x + i, y + 1, colorsPage2.benchWoodDark);
+            }
+            
+            for (let i = 1; i < 9; i += 2) {
+                drawPixelPage2(x + i, y, colorsPage2.benchWoodLight);
+            }
+            
+            for (let j = -3; j < 0; j++) {
+                drawPixelPage2(x + 1, y + j, colorsPage2.benchWood);
+                drawPixelPage2(x + 8, y + j, colorsPage2.benchWood);
+            }
+            
+            for (let i = 1; i <= 8; i++) {
+                drawPixelPage2(x + i, y - 2, colorsPage2.benchWood);
+            }
+            
+            drawPixelPage2(x + 1, y + 2, colorsPage2.benchLeg);
+            drawPixelPage2(x + 1, y + 3, colorsPage2.benchLeg);
+            drawPixelPage2(x + 8, y + 2, colorsPage2.benchLeg);
+            drawPixelPage2(x + 8, y + 3, colorsPage2.benchLeg);
+        }
+        
+        function drawLightBulbPage2(x, y) {
+            drawPixelPage2(x, y - 3, colorsPage2.bulbYellow);
+            drawPixelPage2(x - 1, y - 2, colorsPage2.bulbYellow);
+            drawPixelPage2(x, y - 2, colorsPage2.bulbYellowLight);
+            drawPixelPage2(x + 1, y - 2, colorsPage2.bulbYellow);
+            drawPixelPage2(x - 2, y - 1, colorsPage2.bulbYellow);
+            drawPixelPage2(x - 1, y - 1, colorsPage2.bulbYellowLight);
+            drawPixelPage2(x, y - 1, colorsPage2.bulbYellowLight);
+            drawPixelPage2(x + 1, y - 1, colorsPage2.bulbYellowLight);
+            drawPixelPage2(x + 2, y - 1, colorsPage2.bulbYellow);
+            drawPixelPage2(x - 2, y, colorsPage2.bulbYellow);
+            drawPixelPage2(x - 1, y, colorsPage2.bulbYellowLight);
+            drawPixelPage2(x, y, colorsPage2.bulbYellowLight);
+            drawPixelPage2(x + 1, y, colorsPage2.bulbYellowLight);
+            drawPixelPage2(x + 2, y, colorsPage2.bulbYellow);
+            drawPixelPage2(x - 1, y + 1, colorsPage2.bulbYellow);
+            drawPixelPage2(x, y + 1, colorsPage2.bulbYellowLight);
+            drawPixelPage2(x + 1, y + 1, colorsPage2.bulbYellow);
+            drawPixelPage2(x, y + 2, colorsPage2.bulbYellow);
+            drawPixelPage2(x - 1, y + 3, colorsPage2.bulbGray);
+            drawPixelPage2(x, y + 3, colorsPage2.bulbGray);
+            drawPixelPage2(x + 1, y + 3, colorsPage2.bulbGray);
+            drawPixelPage2(x - 1, y + 4, colorsPage2.bulbGrayDark);
+            drawPixelPage2(x, y + 4, colorsPage2.bulbGrayDark);
+            drawPixelPage2(x + 1, y + 4, colorsPage2.bulbGrayDark);
+            drawPixelPage2(x - 3, y - 1, colorsPage2.bulbYellowLight);
+            drawPixelPage2(x + 3, y - 1, colorsPage2.bulbYellowLight);
+            drawPixelPage2(x, y - 4, colorsPage2.bulbYellowLight);
+            drawPixelPage2(x - 2, y - 3, colorsPage2.bulbYellowLight);
+            drawPixelPage2(x + 2, y - 3, colorsPage2.bulbYellowLight);
+        }
+        
+        function drawManSittingPage2(lookingRight) {
+            const x = 37;
+            const y = 28;
+            
+            for (let i = 2; i <= 6; i++) drawPixelPage2(x + i, y, colorsPage2.manHairDark2);
+            for (let i = 1; i <= 7; i++) drawPixelPage2(x + i, y + 1, colorsPage2.manHairDark2);
+            drawPixelPage2(x + 1, y + 2, colorsPage2.manHairDark2);
+            drawPixelPage2(x + 2, y + 2, colorsPage2.manHairDark2);
+            drawPixelPage2(x + 6, y + 2, colorsPage2.manHairDark2);
+            drawPixelPage2(x + 7, y + 2, colorsPage2.manHairDark2);
+            drawPixelPage2(x + 3, y + 1, colorsPage2.manHairMid2);
+            drawPixelPage2(x + 4, y + 1, colorsPage2.manHairMid2);
+            
+            for (let i = 2; i <= 6; i++) {
+                for (let j = 2; j <= 5; j++) {
+                    drawPixelPage2(x + i, y + j, colorsPage2.manSkin2);
+                }
+            }
+            
+            if (lookingRight) {
+                drawPixelPage2(x + 5, y + 4, colorsPage2.manSkinDark2);
+                drawPixelPage2(x + 6, y + 4, colorsPage2.manSkinDark2);
+                drawPixelPage2(x + 5, y + 5, colorsPage2.manSkinDark2);
+                drawPixelPage2(x + 6, y + 5, colorsPage2.manSkinDark2);
+                drawPixelPage2(x + 4, y + 3, colorsPage2.black2);
+                drawPixelPage2(x + 6, y + 3, colorsPage2.black2);
+            } else {
+                drawPixelPage2(x + 2, y + 4, colorsPage2.manSkinDark2);
+                drawPixelPage2(x + 3, y + 4, colorsPage2.manSkinDark2);
+                drawPixelPage2(x + 2, y + 5, colorsPage2.manSkinDark2);
+                drawPixelPage2(x + 3, y + 3, colorsPage2.black2);
+                drawPixelPage2(x + 5, y + 3, colorsPage2.black2);
+            }
+            
+            drawPixelPage2(x + 4, y + 5, colorsPage2.black2);
+            drawPixelPage2(x + 3, y + 6, colorsPage2.manSkin2);
+            drawPixelPage2(x + 4, y + 6, colorsPage2.manSkin2);
+            drawPixelPage2(x + 5, y + 6, colorsPage2.manSkin2);
+            
+            for (let i = 2; i <= 6; i++) {
+                for (let j = 7; j <= 11; j++) {
+                    drawPixelPage2(x + i, y + j, colorsPage2.manShirtBlue);
+                }
+            }
+            
+            drawPixelPage2(x + 3, y + 7, colorsPage2.manShirtLight2);
+            drawPixelPage2(x + 4, y + 7, colorsPage2.manShirtLight2);
+            drawPixelPage2(x + 2, y + 10, colorsPage2.manShirtDark2);
+            drawPixelPage2(x + 2, y + 11, colorsPage2.manShirtDark2);
+            drawPixelPage2(x + 6, y + 10, colorsPage2.manShirtDark2);
+            drawPixelPage2(x + 6, y + 11, colorsPage2.manShirtDark2);
+            
+            drawPixelPage2(x + 1, y + 8, colorsPage2.manSkin2);
+            drawPixelPage2(x, y + 9, colorsPage2.manSkin2);
+            drawPixelPage2(x, y + 10, colorsPage2.manSkin2);
+            drawPixelPage2(x + 7, y + 8, colorsPage2.manSkin2);
+            drawPixelPage2(x + 8, y + 9, colorsPage2.manSkin2);
+            drawPixelPage2(x + 8, y + 10, colorsPage2.manSkin2);
+            
+            for (let i = 2; i <= 6; i++) {
+                for (let j = 12; j <= 13; j++) {
+                    drawPixelPage2(x + i, y + j, colorsPage2.manPantsMid2);
+                }
+            }
+            
+            drawPixelPage2(x + 2, y + 14, colorsPage2.manPantsMid2);
+            drawPixelPage2(x + 3, y + 14, colorsPage2.manPantsMid2);
+            drawPixelPage2(x + 2, y + 15, colorsPage2.manPantsMid2);
+            drawPixelPage2(x + 3, y + 15, colorsPage2.manPantsMid2);
+            drawPixelPage2(x + 5, y + 14, colorsPage2.manPantsMid2);
+            drawPixelPage2(x + 6, y + 14, colorsPage2.manPantsMid2);
+            drawPixelPage2(x + 5, y + 15, colorsPage2.manPantsMid2);
+            drawPixelPage2(x + 6, y + 15, colorsPage2.manPantsMid2);
+            
+            drawPixelPage2(x + 1, y + 16, colorsPage2.manShoe2);
+            drawPixelPage2(x + 2, y + 16, colorsPage2.manShoe2);
+            drawPixelPage2(x + 3, y + 16, colorsPage2.manShoe2);
+            drawPixelPage2(x + 5, y + 16, colorsPage2.manShoe2);
+            drawPixelPage2(x + 6, y + 16, colorsPage2.manShoe2);
+            drawPixelPage2(x + 7, y + 16, colorsPage2.manShoe2);
+        }
+        
+        function drawFlowerBasketPage2(xPos) {
+            const x = xPos;
+            const y = 40;
+            const fx = x - 3;
+            const fy = y - 8;
+            
+            for (let i = 2; i <= 6; i++) drawPixelPage2(fx + i, fy, colorsPage2.farmerHatStraw);
+            drawPixelPage2(fx + 1, fy + 1, colorsPage2.farmerHatStraw);
+            for (let i = 2; i <= 6; i++) drawPixelPage2(fx + i, fy + 1, colorsPage2.farmerHatDark);
+            drawPixelPage2(fx + 7, fy + 1, colorsPage2.farmerHatStraw);
+            drawPixelPage2(fx + 2, fy + 2, colorsPage2.manHairDark2);
+            drawPixelPage2(fx + 6, fy + 2, colorsPage2.manHairDark2);
+            
+            for (let i = 2; i <= 6; i++) {
+                for (let j = 2; j <= 5; j++) {
+                    drawPixelPage2(fx + i, fy + j, colorsPage2.manSkin2);
+                }
+            }
+            
+            drawPixelPage2(fx + 5, fy + 4, colorsPage2.manSkinDark2);
+            drawPixelPage2(fx + 6, fy + 4, colorsPage2.manSkinDark2);
+            drawPixelPage2(fx + 5, fy + 5, colorsPage2.manSkinDark2);
+            drawPixelPage2(fx + 3, fy + 3, colorsPage2.black2);
+            drawPixelPage2(fx + 5, fy + 3, colorsPage2.black2);
+            drawPixelPage2(fx + 4, fy + 5, colorsPage2.black2);
+            drawPixelPage2(fx + 3, fy + 6, colorsPage2.manSkin2);
+            drawPixelPage2(fx + 4, fy + 6, colorsPage2.manSkin2);
+            drawPixelPage2(fx + 5, fy + 6, colorsPage2.manSkin2);
+            
+            for (let i = 2; i <= 6; i++) {
+                for (let j = 7; j <= 9; j++) {
+                    drawPixelPage2(fx + i, fy + j, colorsPage2.farmerShirtRed);
+                }
+            }
+            
+            drawPixelPage2(fx + 2, fy + 7, colorsPage2.farmerShirtCheck);
+            drawPixelPage2(fx + 4, fy + 7, colorsPage2.farmerShirtCheck);
+            drawPixelPage2(fx + 6, fy + 7, colorsPage2.farmerShirtCheck);
+            drawPixelPage2(fx + 3, fy + 8, colorsPage2.farmerShirtCheck);
+            drawPixelPage2(fx + 5, fy + 8, colorsPage2.farmerShirtCheck);
+            
+            for (let i = 2; i <= 6; i++) {
+                for (let j = 10; j <= 16; j++) {
+                    drawPixelPage2(fx + i, fy + j, colorsPage2.farmerOveralls);
+                }
+            }
+            
+            drawPixelPage2(fx + 3, fy + 7, colorsPage2.farmerOveralls);
+            drawPixelPage2(fx + 5, fy + 7, colorsPage2.farmerOveralls);
+            drawPixelPage2(fx + 2, fy + 15, colorsPage2.farmerOverallsDark);
+            drawPixelPage2(fx + 2, fy + 16, colorsPage2.farmerOverallsDark);
+            
+            drawPixelPage2(fx + 7, fy + 8, colorsPage2.manSkin2);
+            drawPixelPage2(fx + 8, fy + 8, colorsPage2.manSkin2);
+            drawPixelPage2(fx + 9, fy + 9, colorsPage2.manSkin2);
+            drawPixelPage2(fx + 10, fy + 9, colorsPage2.manSkin2);
+            drawPixelPage2(fx + 1, fy + 8, colorsPage2.manSkin2);
+            drawPixelPage2(fx, fy + 8, colorsPage2.manSkin2);
+            drawPixelPage2(fx + 10, fy + 10, colorsPage2.manSkinDark2);
+            drawPixelPage2(fx - 1, fy + 10, colorsPage2.manSkinDark2);
+            
+            drawPixelPage2(fx + 3, fy + 17, colorsPage2.farmerOveralls);
+            drawPixelPage2(fx + 3, fy + 18, colorsPage2.farmerOveralls);
+            drawPixelPage2(fx + 5, fy + 17, colorsPage2.farmerOveralls);
+            drawPixelPage2(fx + 5, fy + 18, colorsPage2.farmerOveralls);
+            drawPixelPage2(fx + 2, fy + 19, colorsPage2.manShoe2);
+            drawPixelPage2(fx + 3, fy + 19, colorsPage2.manShoe2);
+            drawPixelPage2(fx + 5, fy + 19, colorsPage2.manShoe2);
+            drawPixelPage2(fx + 6, fy + 19, colorsPage2.manShoe2);
+            
+            const bx = x + 7;
+            const by = y;
+            
+            drawPixelPage2(bx + 1, by - 2, colorsPage2.basketBrown);
+            drawPixelPage2(bx + 2, by - 3, colorsPage2.basketBrown);
+            drawPixelPage2(bx + 3, by - 3, colorsPage2.basketBrown);
+            drawPixelPage2(bx + 4, by - 2, colorsPage2.basketBrown);
+            
+            for (let i = 0; i <= 5; i++) {
+                drawPixelPage2(bx + i, by, colorsPage2.basketBrown);
+                drawPixelPage2(bx + i, by + 1, colorsPage2.basketBrown);
+                drawPixelPage2(bx + i, by + 2, colorsPage2.basketBrownDark);
+            }
+            
+            for (let i = 1; i <= 4; i++) {
+                drawPixelPage2(bx + i, by + 3, colorsPage2.basketBrownDark);
+            }
+            
+            const rx = bx + 3;
+            const ry = by - 9;
+            
+            drawPixelPage2(rx, ry + 5, colorsPage2.stemGreen);
+            drawPixelPage2(rx, ry + 6, colorsPage2.stemGreen);
+            drawPixelPage2(rx, ry + 7, colorsPage2.stemGreen);
+            drawPixelPage2(rx, ry + 8, colorsPage2.stemGreen);
+            drawPixelPage2(rx - 1, ry + 6, colorsPage2.leafGreen);
+            drawPixelPage2(rx + 1, ry + 7, colorsPage2.leafGreen);
+            
+            drawPixelPage2(rx, ry, colorsPage2.roseDarkRed);
+            drawPixelPage2(rx + 1, ry, colorsPage2.roseRed);
+            drawPixelPage2(rx - 1, ry + 1, colorsPage2.roseRed);
+            drawPixelPage2(rx, ry + 1, colorsPage2.roseDarkRed);
+            drawPixelPage2(rx + 1, ry + 1, colorsPage2.roseRed);
+            drawPixelPage2(rx - 2, ry + 2, colorsPage2.roseRed);
+            drawPixelPage2(rx - 1, ry + 2, colorsPage2.roseBrightRed);
+            drawPixelPage2(rx, ry + 2, colorsPage2.roseRed);
+            drawPixelPage2(rx + 1, ry + 2, colorsPage2.roseBrightRed);
+            drawPixelPage2(rx + 2, ry + 2, colorsPage2.roseRed);
+            drawPixelPage2(rx - 2, ry + 3, colorsPage2.roseBrightRed);
+            drawPixelPage2(rx - 1, ry + 3, colorsPage2.roseBrightRed);
+            drawPixelPage2(rx, ry + 3, colorsPage2.roseRed);
+            drawPixelPage2(rx + 1, ry + 3, colorsPage2.roseBrightRed);
+            drawPixelPage2(rx + 2, ry + 3, colorsPage2.roseRed);
+            drawPixelPage2(rx - 1, ry + 4, colorsPage2.roseBrightRed);
+            drawPixelPage2(rx, ry + 4, colorsPage2.roseRed);
+            drawPixelPage2(rx + 1, ry + 4, colorsPage2.roseBrightRed);
+            drawPixelPage2(rx, ry + 5, colorsPage2.roseRed);
+        }
+        
+        function drawFramePage2(frameIndex) {
+            clearCanvasPage2();
+            drawGrassPage2();
+            drawBenchPage2();
+            
+            switch(frameIndex) {
+                case 0:
+                    drawManSittingPage2(false);
+                    break;
+                case 1:
+                    drawManSittingPage2(false);
+                    drawFlowerBasketPage2(10);
+                    break;
+                case 2:
+                    drawManSittingPage2(true);
+                    drawFlowerBasketPage2(28);
+                    drawLightBulbPage2(41, 22);
+                    break;
+                case 3:
+                    drawManSittingPage2(true);
+                    drawFlowerBasketPage2(45);
+                    drawLightBulbPage2(41, 22);
+                    break;
+                case 4:
+                    drawManSittingPage2(false);
+                    break;
+            }
+        }
+        
+        // Page 4 Animation Functions - Shy Couple
+        function drawPixelPage4(x, y, color) {
+            ctxPage4.fillStyle = color;
+            // Add Math.floor and Math.ceil to ensure no gaps between pixels
+            ctxPage4.fillRect(Math.floor(x * pixelSizePage4), Math.floor(y * pixelSizePage4), Math.ceil(pixelSizePage4), Math.ceil(pixelSizePage4));
+        }
+        
+        function clearCanvasPage4() {
+            ctxPage4.fillStyle = colorsPage4.wallGray;
+            ctxPage4.fillRect(0, 0, canvasPage4.width, canvasPage4.height);
+        }
+        
+        function drawBackgroundPage4() {
+            // Red carpet floor with pattern
+            for (let x = 0; x < 60; x++) {
+                for (let y = 45; y < 60; y++) {
+                    if ((x + y) % 5 === 0) {
+                        drawPixelPage4(x, y, colorsPage4.carpetRedLight);
+                    } else if ((x + y) % 4 === 0) {
+                        drawPixelPage4(x, y, colorsPage4.carpetRedDark);
+                    } else {
+                        drawPixelPage4(x, y, colorsPage4.carpetRed);
+                    }
+                }
+            }
+            
+            // Gold crown molding at top
+            for (let x = 0; x < 60; x++) {
+                drawPixelPage4(x, 43, colorsPage4.goldAccentLight);
+                drawPixelPage4(x, 44, colorsPage4.goldAccent);
+                drawPixelPage4(x, 45, colorsPage4.goldAccentDark);
+            }
+            
+            // LEFT CHANDELIER
+            drawPixelPage4(10, 0, colorsPage4.goldAccent);
+            drawPixelPage4(10, 1, colorsPage4.goldAccent);
+            for (let i = 8; i <= 12; i++) {
+                drawPixelPage4(i, 2, colorsPage4.goldAccent);
+            }
+            for (let i = 7; i <= 13; i++) {
+                if (i % 2 === 0) {
+                    drawPixelPage4(i, 3, colorsPage4.crystalWhite);
+                } else {
+                    drawPixelPage4(i, 3, colorsPage4.crystalYellow);
+                }
+            }
+            for (let i = 8; i <= 12; i++) {
+                drawPixelPage4(i, 4, colorsPage4.goldAccentDark);
+            }
+            drawPixelPage4(7, 5, colorsPage4.crystalWhite);
+            drawPixelPage4(8, 5, colorsPage4.crystalYellow);
+            drawPixelPage4(9, 5, colorsPage4.crystalWhite);
+            drawPixelPage4(10, 5, colorsPage4.goldAccentLight);
+            drawPixelPage4(11, 5, colorsPage4.crystalYellow);
+            drawPixelPage4(12, 5, colorsPage4.crystalWhite);
+            drawPixelPage4(13, 5, colorsPage4.crystalYellow);
+            for (let i = 9; i <= 11; i++) {
+                drawPixelPage4(i, 6, colorsPage4.goldAccent);
+            }
+            drawPixelPage4(7, 6, colorsPage4.crystalWhite);
+            drawPixelPage4(8, 7, colorsPage4.crystalYellow);
+            drawPixelPage4(10, 7, colorsPage4.crystalWhite);
+            drawPixelPage4(12, 7, colorsPage4.crystalYellow);
+            drawPixelPage4(13, 6, colorsPage4.crystalWhite);
+            
+            // CENTER CHANDELIER (LARGEST)
+            drawPixelPage4(30, 0, colorsPage4.goldAccent);
+            drawPixelPage4(30, 1, colorsPage4.goldAccent);
+            for (let i = 26; i <= 34; i++) {
+                drawPixelPage4(i, 2, colorsPage4.goldAccent);
+            }
+            for (let i = 25; i <= 35; i++) {
+                if (i % 2 === 0) {
+                    drawPixelPage4(i, 3, colorsPage4.crystalWhite);
+                } else {
+                    drawPixelPage4(i, 3, colorsPage4.crystalYellow);
+                }
+            }
+            for (let i = 27; i <= 33; i++) {
+                drawPixelPage4(i, 4, colorsPage4.goldAccentDark);
+            }
+            for (let i = 26; i <= 34; i++) {
+                if (i === 30) {
+                    drawPixelPage4(i, 5, colorsPage4.goldAccentLight);
+                } else if (i % 2 === 0) {
+                    drawPixelPage4(i, 5, colorsPage4.crystalYellow);
+                } else {
+                    drawPixelPage4(i, 5, colorsPage4.crystalWhite);
+                }
+            }
+            for (let i = 28; i <= 32; i++) {
+                drawPixelPage4(i, 6, colorsPage4.goldAccent);
+            }
+            drawPixelPage4(25, 6, colorsPage4.crystalWhite);
+            drawPixelPage4(26, 7, colorsPage4.crystalYellow);
+            drawPixelPage4(28, 7, colorsPage4.crystalWhite);
+            drawPixelPage4(30, 7, colorsPage4.crystalYellow);
+            drawPixelPage4(32, 7, colorsPage4.crystalWhite);
+            drawPixelPage4(34, 7, colorsPage4.crystalYellow);
+            drawPixelPage4(35, 6, colorsPage4.crystalWhite);
+            drawPixelPage4(27, 8, colorsPage4.crystalWhite);
+            drawPixelPage4(29, 8, colorsPage4.crystalYellow);
+            drawPixelPage4(31, 8, colorsPage4.crystalWhite);
+            drawPixelPage4(33, 8, colorsPage4.crystalYellow);
+            
+            // RIGHT CHANDELIER
+            drawPixelPage4(50, 0, colorsPage4.goldAccent);
+            drawPixelPage4(50, 1, colorsPage4.goldAccent);
+            for (let i = 48; i <= 52; i++) {
+                drawPixelPage4(i, 2, colorsPage4.goldAccent);
+            }
+            for (let i = 47; i <= 53; i++) {
+                if (i % 2 === 0) {
+                    drawPixelPage4(i, 3, colorsPage4.crystalWhite);
+                } else {
+                    drawPixelPage4(i, 3, colorsPage4.crystalYellow);
+                }
+            }
+            for (let i = 48; i <= 52; i++) {
+                drawPixelPage4(i, 4, colorsPage4.goldAccentDark);
+            }
+            drawPixelPage4(47, 5, colorsPage4.crystalWhite);
+            drawPixelPage4(48, 5, colorsPage4.crystalYellow);
+            drawPixelPage4(49, 5, colorsPage4.crystalWhite);
+            drawPixelPage4(50, 5, colorsPage4.goldAccentLight);
+            drawPixelPage4(51, 5, colorsPage4.crystalYellow);
+            drawPixelPage4(52, 5, colorsPage4.crystalWhite);
+            drawPixelPage4(53, 5, colorsPage4.crystalYellow);
+            for (let i = 49; i <= 51; i++) {
+                drawPixelPage4(i, 6, colorsPage4.goldAccent);
+            }
+            drawPixelPage4(47, 6, colorsPage4.crystalWhite);
+            drawPixelPage4(48, 7, colorsPage4.crystalYellow);
+            drawPixelPage4(50, 7, colorsPage4.crystalWhite);
+            drawPixelPage4(52, 7, colorsPage4.crystalYellow);
+            drawPixelPage4(53, 6, colorsPage4.crystalWhite);
+            
+            // GRAND PIANO on the right side
+            // Piano body (black)
+            for (let i = 48; i <= 56; i++) {
+                for (let j = 35; j <= 42; j++) {
+                    drawPixelPage4(i, j, colorsPage4.manSuitBlack);
+                }
+            }
+            
+            // Piano lid (open, angled)
+            drawPixelPage4(49, 33, colorsPage4.manSuitBlack);
+            drawPixelPage4(50, 32, colorsPage4.manSuitBlack);
+            drawPixelPage4(51, 31, colorsPage4.manSuitBlack);
+            drawPixelPage4(52, 30, colorsPage4.manSuitBlack);
+            drawPixelPage4(53, 29, colorsPage4.manSuitBlack);
+            
+            drawPixelPage4(50, 33, colorsPage4.manSuitGray);
+            drawPixelPage4(51, 32, colorsPage4.manSuitGray);
+            drawPixelPage4(52, 31, colorsPage4.manSuitGray);
+            drawPixelPage4(53, 30, colorsPage4.manSuitGray);
+            drawPixelPage4(54, 29, colorsPage4.manSuitGray);
+            
+            // Piano highlights
+            for (let i = 49; i <= 55; i++) {
+                drawPixelPage4(i, 35, colorsPage4.manSuitGray);
+            }
+            
+            // Piano keys (white)
+            for (let i = 49; i <= 55; i++) {
+                drawPixelPage4(i, 41, colorsPage4.manShirtWhite);
+                drawPixelPage4(i, 42, colorsPage4.manShirtWhite);
+            }
+            
+            // Black keys
+            drawPixelPage4(50, 41, colorsPage4.manSuitBlack);
+            drawPixelPage4(52, 41, colorsPage4.manSuitBlack);
+            drawPixelPage4(54, 41, colorsPage4.manSuitBlack);
+            
+            // Piano legs
+            drawPixelPage4(50, 43, colorsPage4.manSuitBlack);
+            drawPixelPage4(50, 44, colorsPage4.manSuitBlack);
+            drawPixelPage4(54, 43, colorsPage4.manSuitBlack);
+            drawPixelPage4(54, 44, colorsPage4.manSuitBlack);
+            
+            // Gold piano accents
+            drawPixelPage4(48, 35, colorsPage4.goldAccent);
+            drawPixelPage4(56, 35, colorsPage4.goldAccent);
+        }
+        
+        function drawManPage4(lookingRight, showBlush) {
+            const x = 22;
+            const y = 30;
+            for (let i = 2; i <= 6; i++) drawPixelPage4(x + i, y, colorsPage4.manHairDark4);
+            for (let i = 1; i <= 7; i++) drawPixelPage4(x + i, y + 1, colorsPage4.manHairDark4);
+            drawPixelPage4(x + 1, y + 2, colorsPage4.manHairDark4);
+            drawPixelPage4(x + 2, y + 2, colorsPage4.manHairDark4);
+            drawPixelPage4(x + 6, y + 2, colorsPage4.manHairDark4);
+            drawPixelPage4(x + 7, y + 2, colorsPage4.manHairDark4);
+            for (let i = 2; i <= 6; i++) {
+                for (let j = 2; j <= 5; j++) {
+                    drawPixelPage4(x + i, y + j, colorsPage4.manSkin4);
+                }
+            }
+            if (lookingRight) {
+                drawPixelPage4(x + 5, y + 4, colorsPage4.manSkinDark4);
+                drawPixelPage4(x + 6, y + 4, colorsPage4.manSkinDark4);
+                drawPixelPage4(x + 4, y + 3, colorsPage4.black4);
+                drawPixelPage4(x + 6, y + 3, colorsPage4.black4);
+                if (showBlush) {
+                    drawPixelPage4(x + 2, y + 4, colorsPage4.blush);
+                    drawPixelPage4(x + 6, y + 4, colorsPage4.blush);
+                }
+            } else {
+                drawPixelPage4(x + 2, y + 4, colorsPage4.manSkinDark4);
+                drawPixelPage4(x + 3, y + 4, colorsPage4.manSkinDark4);
+                drawPixelPage4(x + 3, y + 3, colorsPage4.black4);
+                drawPixelPage4(x + 5, y + 3, colorsPage4.black4);
+                if (showBlush) {
+                    drawPixelPage4(x + 2, y + 4, colorsPage4.blush);
+                    drawPixelPage4(x + 6, y + 4, colorsPage4.blush);
+                }
+            }
+            drawPixelPage4(x + 4, y + 5, colorsPage4.black4);
+            drawPixelPage4(x + 3, y + 6, colorsPage4.manSkin4);
+            drawPixelPage4(x + 4, y + 6, colorsPage4.manSkin4);
+            drawPixelPage4(x + 5, y + 6, colorsPage4.manSkin4);
+            drawPixelPage4(x + 3, y + 7, colorsPage4.manShirtWhite);
+            drawPixelPage4(x + 4, y + 7, colorsPage4.manShirtWhite);
+            drawPixelPage4(x + 5, y + 7, colorsPage4.manShirtWhite);
+            for (let i = 2; i <= 6; i++) {
+                for (let j = 8; j <= 11; j++) {
+                    drawPixelPage4(x + i, y + j, colorsPage4.manSuitBlack);
+                }
+            }
+            drawPixelPage4(x + 3, y + 8, colorsPage4.manSuitGray);
+            drawPixelPage4(x + 5, y + 8, colorsPage4.manSuitGray);
+            drawPixelPage4(x + 4, y + 8, colorsPage4.manShirtWhite);
+            drawPixelPage4(x + 1, y + 9, colorsPage4.manSuitBlack);
+            drawPixelPage4(x, y + 10, colorsPage4.manSkin4);
+            drawPixelPage4(x + 7, y + 9, colorsPage4.manSuitBlack);
+            drawPixelPage4(x + 8, y + 10, colorsPage4.manSkin4);
+            for (let i = 2; i <= 6; i++) {
+                for (let j = 12; j <= 14; j++) {
+                    drawPixelPage4(x + i, y + j, colorsPage4.manPantsBlack);
+                }
+            }
+            drawPixelPage4(x + 2, y + 15, colorsPage4.manShoe4);
+            drawPixelPage4(x + 3, y + 15, colorsPage4.manShoe4);
+            drawPixelPage4(x + 5, y + 15, colorsPage4.manShoe4);
+            drawPixelPage4(x + 6, y + 15, colorsPage4.manShoe4);
+        }
+        
+        function drawWomanPage4(lookingLeft, showBlush) {
+            const x = 32;
+            const y = 30;
+            for (let i = 2; i <= 6; i++) drawPixelPage4(x + i, y, colorsPage4.womanHairDark4);
+            for (let i = 1; i <= 7; i++) drawPixelPage4(x + i, y + 1, colorsPage4.womanHairDark4);
+            for (let i = 1; i <= 2; i++) {
+                for (let j = 2; j <= 5; j++) {
+                    drawPixelPage4(x + i, y + j, colorsPage4.womanHairDark4);
+                }
+            }
+            for (let i = 6; i <= 7; i++) {
+                for (let j = 2; j <= 7; j++) {
+                    drawPixelPage4(x + i, y + j, colorsPage4.womanHairDark4);
+                }
+            }
+            drawPixelPage4(x + 3, y + 1, colorsPage4.womanHairMid4);
+            drawPixelPage4(x + 4, y + 1, colorsPage4.womanHairMid4);
+            drawPixelPage4(x + 1, y + 6, colorsPage4.womanHairDark4);
+            drawPixelPage4(x + 1, y + 7, colorsPage4.womanHairDark4);
+            drawPixelPage4(x + 7, y + 8, colorsPage4.womanHairDark4);
+            for (let i = 2; i <= 6; i++) {
+                for (let j = 2; j <= 5; j++) {
+                    drawPixelPage4(x + i, y + j, colorsPage4.womanSkin4);
+                }
+            }
+            if (lookingLeft) {
+                drawPixelPage4(x + 2, y + 4, colorsPage4.womanSkinDark4);
+                drawPixelPage4(x + 3, y + 4, colorsPage4.womanSkinDark4);
+                drawPixelPage4(x + 2, y + 3, colorsPage4.black4);
+                drawPixelPage4(x + 4, y + 3, colorsPage4.black4);
+                if (showBlush) {
+                    drawPixelPage4(x + 2, y + 4, colorsPage4.blush);
+                    drawPixelPage4(x + 6, y + 4, colorsPage4.blush);
+                }
+            } else {
+                drawPixelPage4(x + 5, y + 4, colorsPage4.womanSkinDark4);
+                drawPixelPage4(x + 6, y + 4, colorsPage4.womanSkinDark4);
+                drawPixelPage4(x + 3, y + 3, colorsPage4.black4);
+                drawPixelPage4(x + 5, y + 3, colorsPage4.black4);
+                if (showBlush) {
+                    drawPixelPage4(x + 2, y + 4, colorsPage4.blush);
+                    drawPixelPage4(x + 6, y + 4, colorsPage4.blush);
+                }
+            }
+            drawPixelPage4(x + 3, y + 5, colorsPage4.black4);
+            drawPixelPage4(x + 4, y + 5, colorsPage4.black4);
+            drawPixelPage4(x + 5, y + 5, colorsPage4.black4);
+            drawPixelPage4(x + 3, y + 6, colorsPage4.womanSkin4);
+            drawPixelPage4(x + 4, y + 6, colorsPage4.womanSkin4);
+            drawPixelPage4(x + 5, y + 6, colorsPage4.womanSkin4);
+            for (let i = 2; i <= 6; i++) {
+                for (let j = 7; j <= 11; j++) {
+                    drawPixelPage4(x + i, y + j, colorsPage4.womanDressBlue);
+                }
+            }
+            drawPixelPage4(x + 3, y + 7, colorsPage4.womanDressBlueLight);
+            drawPixelPage4(x + 4, y + 7, colorsPage4.womanDressBlueLight);
+            drawPixelPage4(x + 5, y + 7, colorsPage4.womanDressBlueLight);
+            drawPixelPage4(x + 2, y + 10, colorsPage4.womanDressBlueDark);
+            drawPixelPage4(x + 2, y + 11, colorsPage4.womanDressBlueDark);
+            drawPixelPage4(x + 1, y + 8, colorsPage4.womanSkin4);
+            drawPixelPage4(x, y + 9, colorsPage4.womanSkin4);
+            drawPixelPage4(x + 7, y + 8, colorsPage4.womanSkin4);
+            drawPixelPage4(x + 8, y + 9, colorsPage4.womanSkin4);
+            for (let i = 1; i <= 7; i++) {
+                for (let j = 12; j <= 14; j++) {
+                    drawPixelPage4(x + i, y + j, colorsPage4.womanDressBlue);
+                }
+            }
+            for (let i = 2; i <= 6; i++) {
+                drawPixelPage4(x + i, y + 12, colorsPage4.womanDressBlueLight);
+            }
+            for (let i = 1; i <= 7; i++) {
+                drawPixelPage4(x + i, y + 14, colorsPage4.womanDressBlueDark);
+            }
+            drawPixelPage4(x + 2, y + 15, colorsPage4.womanShoe4);
+            drawPixelPage4(x + 3, y + 15, colorsPage4.womanShoe4);
+            drawPixelPage4(x + 5, y + 15, colorsPage4.womanShoe4);
+            drawPixelPage4(x + 6, y + 15, colorsPage4.womanShoe4);
+        }
+        
+        function drawMatchaEmojiPage4(x, y) {
+            drawPixelPage4(x - 1, y - 3, colorsPage4.matchaWhiteDark);
+            drawPixelPage4(x + 1, y - 3, colorsPage4.matchaWhiteDark);
+            drawPixelPage4(x, y - 4, colorsPage4.matchaWhiteDark);
+            for (let i = -2; i <= 2; i++) {
+                drawPixelPage4(x + i, y - 1, colorsPage4.matchaWhite);
+            }
+            for (let i = -2; i <= 2; i++) {
+                drawPixelPage4(x + i, y, colorsPage4.matchaGreen);
+            }
+            for (let i = -2; i <= 2; i++) {
+                drawPixelPage4(x + i, y + 1, colorsPage4.matchaGreenLight);
+            }
+            drawPixelPage4(x - 1, y, colorsPage4.matchaWhite);
+            drawPixelPage4(x, y, colorsPage4.matchaWhite);
+            drawPixelPage4(x + 1, y, colorsPage4.matchaWhite);
+            for (let i = -2; i <= 2; i++) {
+                drawPixelPage4(x + i, y + 2, colorsPage4.matchaWhite);
+                drawPixelPage4(x + i, y + 3, colorsPage4.matchaWhiteDark);
+            }
+            for (let i = -1; i <= 1; i++) {
+                drawPixelPage4(x + i, y + 4, colorsPage4.matchaWhiteDark);
+            }
+        }
+        
+        function drawFramePage4(frameIndex) {
+            clearCanvasPage4();
+            drawBackgroundPage4();
+            
+            switch(frameIndex) {
+                case 0:
+                    drawManPage4(false, false);
+                    drawWomanPage4(false, false);
+                    break;
+                case 1:
+                    drawManPage4(true, false);
+                    drawWomanPage4(true, false);
+                    break;
+                case 2:
+                    drawManPage4(false, true);
+                    drawWomanPage4(false, true);
+                    break;
+                case 3:
+                    drawManPage4(false, true);
+                    drawWomanPage4(false, true);
+                    drawMatchaEmojiPage4(26, 24);
+                    drawMatchaEmojiPage4(36, 24);
+                    break;
+            }
+        }
+        
+        function nextFramePage4() {
+            currentFramePage4 = (currentFramePage4 + 1) % 4;
+            drawFramePage4(currentFramePage4);
+        }
+        
+        function startAnimationPage4() {
+            if (!isPlayingPage4) {
+                isPlayingPage4 = true;
+                animationIntervalPage4 = setInterval(nextFramePage4, 800);
+            }
+        }
+        
+        function stopAnimationPage4() {
+            if (isPlayingPage4) {
+                clearInterval(animationIntervalPage4);
+                isPlayingPage4 = false;
+            }
+        }
+        
+        // Page 7 Animation Code - Rainy Night
+        const canvasPage7 = document.getElementById('pixelCanvasPage7');
+        const ctxPage7 = canvasPage7.getContext('2d');
+        
+        let currentFramePage7 = 0;
+        let animationIntervalPage7 = null;
+        let isPlayingPage7 = false;
+        
+        const pixelSizePage7 = 4.17;
+        
+        const colorsPage7 = {
+            skyNight: '#1a1a2e',
+            skyNightDark: '#0f0f1e',
+            rainBlue: '#6b8cae',
+            rainBlueDark: '#4a6c8e',
+            groundDark: '#2a2a3a',
+            groundWet: '#3a3a4a',
+            groundPuddle: '#4a5a6a',
+            lampPost: '#4a4a4a',
+            lampLight: '#fff8dc',
+            lampLightGlow: '#ffed4e',
+            manHairDark: '#2a1a1a',
+            manSkin: '#f4c4a0',
+            manSkinDark: '#d9a882',
+            manSuitBlack: '#1a1a1a',
+            manSuitGray: '#3a3a3a',
+            manShirtWhite: '#ffffff',
+            manShirtGray: '#e5e5e5',
+            manPantsBlack: '#0a0a0a',
+            manShoe: '#000000',
+            heartRed: '#ff0000',
+            heartRedDark: '#cc0000',
+            heartPink: '#ff6b9d',
+            heartBreak: '#1a1a2e',
+            black: '#000000',
+            white: '#ffffff'
+        };
+        
+        function drawPixelPage7(x, y, color) {
+            ctxPage7.fillStyle = color;
+            ctxPage7.fillRect(Math.floor(x * pixelSizePage7), Math.floor(y * pixelSizePage7), Math.ceil(pixelSizePage7), Math.ceil(pixelSizePage7));
+        }
+        
+        function clearCanvasPage7() {
+            ctxPage7.fillStyle = colorsPage7.skyNight;
+            ctxPage7.fillRect(0, 0, canvasPage7.width, canvasPage7.height);
+        }
+        
+        function drawNightBackgroundPage7() {
+            for (let y = 0; y < 40; y++) {
+                for (let x = 0; x < 60; x++) {
+                    if (y < 15) {
+                        drawPixelPage7(x, y, colorsPage7.skyNightDark);
+                    } else {
+                        drawPixelPage7(x, y, colorsPage7.skyNight);
+                    }
+                }
+            }
+            for (let x = 0; x < 60; x++) {
+                for (let y = 48; y < 60; y++) {
+                    if ((x + y) % 3 === 0) {
+                        drawPixelPage7(x, y, colorsPage7.groundPuddle);
+                    } else if ((x + y) % 2 === 0) {
+                        drawPixelPage7(x, y, colorsPage7.groundWet);
+                    } else {
+                        drawPixelPage7(x, y, colorsPage7.groundDark);
+                    }
+                }
+            }
+            for (let y = 20; y < 48; y++) {
+                drawPixelPage7(8, y, colorsPage7.lampPost);
+            }
+            drawPixelPage7(7, 19, colorsPage7.lampPost);
+            drawPixelPage7(8, 19, colorsPage7.lampPost);
+            drawPixelPage7(9, 19, colorsPage7.lampPost);
+            drawPixelPage7(6, 20, colorsPage7.lampPost);
+            drawPixelPage7(7, 20, colorsPage7.lampPost);
+            drawPixelPage7(8, 20, colorsPage7.lampPost);
+            drawPixelPage7(9, 20, colorsPage7.lampPost);
+            drawPixelPage7(10, 20, colorsPage7.lampPost);
+            drawPixelPage7(7, 21, colorsPage7.lampLight);
+            drawPixelPage7(8, 21, colorsPage7.lampLight);
+            drawPixelPage7(9, 21, colorsPage7.lampLight);
+            drawPixelPage7(6, 22, colorsPage7.lampLightGlow);
+            drawPixelPage7(7, 22, colorsPage7.lampLightGlow);
+            drawPixelPage7(8, 22, colorsPage7.lampLightGlow);
+            drawPixelPage7(9, 22, colorsPage7.lampLightGlow);
+            drawPixelPage7(10, 22, colorsPage7.lampLightGlow);
+        }
+        
+        function drawRainPage7() {
+            for (let i = 0; i < 80; i++) {
+                const x = Math.floor(Math.random() * 60);
+                const y = Math.floor(Math.random() * 55);
+                drawPixelPage7(x, y, colorsPage7.rainBlue);
+                if (y + 1 < 55) {
+                    drawPixelPage7(x + 1, y + 1, colorsPage7.rainBlueDark);
+                }
+                if (y + 2 < 55) {
+                    drawPixelPage7(x + 2, y + 2, colorsPage7.rainBlue);
+                }
+            }
+        }
+        
+        function drawManStandingPage7() {
+            const x = 28;
+            const y = 28;
+            for (let i = 2; i <= 6; i++) {
+                drawPixelPage7(x + i, y, colorsPage7.manHairDark);
+            }
+            for (let i = 1; i <= 7; i++) {
+                drawPixelPage7(x + i, y + 1, colorsPage7.manHairDark);
+            }
+            drawPixelPage7(x + 1, y + 2, colorsPage7.manHairDark);
+            drawPixelPage7(x + 2, y + 2, colorsPage7.manHairDark);
+            drawPixelPage7(x + 6, y + 2, colorsPage7.manHairDark);
+            drawPixelPage7(x + 7, y + 2, colorsPage7.manHairDark);
+            for (let i = 2; i <= 6; i++) {
+                for (let j = 2; j <= 5; j++) {
+                    drawPixelPage7(x + i, y + j, colorsPage7.manSkin);
+                }
+            }
+            drawPixelPage7(x + 2, y + 4, colorsPage7.manSkinDark);
+            drawPixelPage7(x + 3, y + 4, colorsPage7.manSkinDark);
+            drawPixelPage7(x + 5, y + 4, colorsPage7.manSkinDark);
+            drawPixelPage7(x + 6, y + 4, colorsPage7.manSkinDark);
+            drawPixelPage7(x + 3, y + 3, colorsPage7.black);
+            drawPixelPage7(x + 5, y + 3, colorsPage7.black);
+            drawPixelPage7(x + 4, y + 5, colorsPage7.black);
+            drawPixelPage7(x + 3, y + 6, colorsPage7.manSkin);
+            drawPixelPage7(x + 4, y + 6, colorsPage7.manSkin);
+            drawPixelPage7(x + 5, y + 6, colorsPage7.manSkin);
+            drawPixelPage7(x + 3, y + 7, colorsPage7.manShirtWhite);
+            drawPixelPage7(x + 4, y + 7, colorsPage7.manShirtWhite);
+            drawPixelPage7(x + 5, y + 7, colorsPage7.manShirtWhite);
+            for (let i = 2; i <= 6; i++) {
+                for (let j = 8; j <= 11; j++) {
+                    drawPixelPage7(x + i, y + j, colorsPage7.manSuitBlack);
+                }
+            }
+            drawPixelPage7(x + 4, y + 8, colorsPage7.manShirtWhite);
+            drawPixelPage7(x + 4, y + 9, colorsPage7.manShirtGray);
+            drawPixelPage7(x + 1, y + 9, colorsPage7.manSuitBlack);
+            drawPixelPage7(x, y + 10, colorsPage7.manSuitBlack);
+            drawPixelPage7(x, y + 11, colorsPage7.manSkin);
+            drawPixelPage7(x + 7, y + 9, colorsPage7.manSuitBlack);
+            drawPixelPage7(x + 8, y + 10, colorsPage7.manSuitBlack);
+            drawPixelPage7(x + 8, y + 11, colorsPage7.manSkin);
+            for (let i = 2; i <= 6; i++) {
+                for (let j = 12; j <= 18; j++) {
+                    drawPixelPage7(x + i, y + j, colorsPage7.manPantsBlack);
+                }
+            }
+            drawPixelPage7(x + 3, y + 19, colorsPage7.manPantsBlack);
+            drawPixelPage7(x + 5, y + 19, colorsPage7.manPantsBlack);
+            drawPixelPage7(x + 2, y + 20, colorsPage7.manShoe);
+            drawPixelPage7(x + 3, y + 20, colorsPage7.manShoe);
+            drawPixelPage7(x + 5, y + 20, colorsPage7.manShoe);
+            drawPixelPage7(x + 6, y + 20, colorsPage7.manShoe);
+        }
+        
+        function drawBrokenHeartPage7(x, y) {
+            drawPixelPage7(x - 2, y, colorsPage7.heartRed);
+            drawPixelPage7(x - 3, y, colorsPage7.heartRed);
+            drawPixelPage7(x - 4, y + 1, colorsPage7.heartRed);
+            drawPixelPage7(x - 3, y + 1, colorsPage7.heartPink);
+            drawPixelPage7(x - 2, y + 1, colorsPage7.heartRed);
+            drawPixelPage7(x - 3, y + 2, colorsPage7.heartRed);
+            drawPixelPage7(x - 2, y + 2, colorsPage7.heartPink);
+            drawPixelPage7(x - 2, y + 3, colorsPage7.heartRed);
+            drawPixelPage7(x + 2, y, colorsPage7.heartRed);
+            drawPixelPage7(x + 3, y, colorsPage7.heartRed);
+            drawPixelPage7(x + 1, y + 1, colorsPage7.heartRed);
+            drawPixelPage7(x + 2, y + 1, colorsPage7.heartPink);
+            drawPixelPage7(x + 3, y + 1, colorsPage7.heartRed);
+            drawPixelPage7(x + 1, y + 2, colorsPage7.heartPink);
+            drawPixelPage7(x + 2, y + 2, colorsPage7.heartRed);
+            drawPixelPage7(x + 1, y + 3, colorsPage7.heartRed);
+            drawPixelPage7(x, y, colorsPage7.heartBreak);
+            drawPixelPage7(x - 1, y + 1, colorsPage7.heartBreak);
+            drawPixelPage7(x, y + 1, colorsPage7.heartBreak);
+            drawPixelPage7(x - 1, y + 2, colorsPage7.heartBreak);
+            drawPixelPage7(x, y + 2, colorsPage7.heartBreak);
+            drawPixelPage7(x - 1, y + 3, colorsPage7.heartBreak);
+            drawPixelPage7(x, y + 3, colorsPage7.heartBreak);
+            drawPixelPage7(x, y + 4, colorsPage7.heartRed);
+        }
+        
+        function drawFramePage7(frameIndex) {
+            clearCanvasPage7();
+            drawNightBackgroundPage7();
+            drawRainPage7();
+            drawManStandingPage7();
+            if (frameIndex >= 2) {
+                drawBrokenHeartPage7(32, 22);
+            }
+        }
+        
+        function nextFramePage7() {
+            currentFramePage7 = (currentFramePage7 + 1) % 4;
+            drawFramePage7(currentFramePage7);
+        }
+        
+        function startAnimationPage7() {
+            if (!isPlayingPage7) {
+                isPlayingPage7 = true;
+                animationIntervalPage7 = setInterval(nextFramePage7, 600);
+            }
+        }
+        
+        function stopAnimationPage7() {
+            if (isPlayingPage7) {
+                clearInterval(animationIntervalPage7);
+                isPlayingPage7 = false;
+            }
+        }
+        
+        function nextFramePage2() {
+            currentFramePage2 = (currentFramePage2 + 1) % 5;
+            drawFramePage2(currentFramePage2);
+        }
+        
+        function startAnimationPage2() {
+            if (!isPlayingPage2) {
+                isPlayingPage2 = true;
+                animationIntervalPage2 = setInterval(nextFramePage2, 800);
+            }
+        }
+        
+        function stopAnimationPage2() {
+            if (isPlayingPage2) {
+                clearInterval(animationIntervalPage2);
+                isPlayingPage2 = false;
+            }
+        }
+        
+        function drawPixel(x, y, color) {
+            ctx.fillStyle = color;
+            // Add 0.5 to coordinates and size to ensure no gaps
+            ctx.fillRect(Math.floor(x * pixelSize), Math.floor(y * pixelSize), Math.ceil(pixelSize), Math.ceil(pixelSize));
+        }
+        
+        function clearCanvas() {
+            // Fill with solid sky color to remove grid lines
+            ctx.fillStyle = '#B4D4E1';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+        
+        function drawFlowerSmall(x, y, extended = false) {
+            if (!extended) {
+                drawPixel(x, y + 2, colorsPage3.pot);
+                drawPixel(x + 1, y + 2, colorsPage3.potDark);
+                drawPixel(x, y + 1, colorsPage3.flowerGreen);
+                drawPixel(x + 1, y + 1, colorsPage3.flowerGreen);
+                drawPixel(x, y, colorsPage3.flowerRed);
+                drawPixel(x + 1, y, colorsPage3.flowerPink);
+            } else {
+                drawPixel(x, y + 2, colorsPage3.pot);
+                drawPixel(x + 1, y + 2, colorsPage3.pot);
+                drawPixel(x, y + 3, colorsPage3.potDark);
+                drawPixel(x + 1, y + 3, colorsPage3.potDark);
+                drawPixel(x, y + 1, colorsPage3.flowerGreen);
+                drawPixel(x + 1, y + 1, colorsPage3.flowerGreen);
+                drawPixel(x - 1, y, colorsPage3.flowerRed);
+                drawPixel(x, y, colorsPage3.flowerPink);
+                drawPixel(x + 1, y, colorsPage3.flowerRed);
+                drawPixel(x + 2, y, colorsPage3.flowerPink);
+            }
+        }
+        
+        function drawFlowerMedium(x, y, extended = false) {
+            if (!extended) {
+                for (let i = 0; i < 3; i++) {
+                    drawPixel(x + i, y + 3, colorsPage3.pot);
+                    drawPixel(x + i, y + 4, colorsPage3.potDark);
+                    drawPixel(x + i, y + 2, colorsPage3.flowerGreen);
+                }
+                drawPixel(x, y + 1, colorsPage3.flowerGreenDark);
+                drawPixel(x + 1, y + 1, colorsPage3.flowerGreen);
+                drawPixel(x + 2, y + 1, colorsPage3.flowerGreenDark);
+                drawPixel(x - 1, y, colorsPage3.flowerRed);
+                drawPixel(x, y, colorsPage3.flowerPink);
+                drawPixel(x + 1, y, colorsPage3.flowerRed);
+                drawPixel(x + 2, y, colorsPage3.flowerPink);
+                drawPixel(x + 3, y, colorsPage3.flowerRed);
+                drawPixel(x + 1, y - 1, colorsPage3.flowerDark);
+            } else {
+                for (let i = 0; i < 4; i++) {
+                    drawPixel(x + i, y + 3, colorsPage3.pot);
+                    drawPixel(x + i, y + 4, colorsPage3.potDark);
+                    drawPixel(x + i, y + 2, colorsPage3.flowerGreen);
+                }
+                drawPixel(x, y + 1, colorsPage3.flowerGreenDark);
+                drawPixel(x + 1, y + 1, colorsPage3.flowerGreen);
+                drawPixel(x + 2, y + 1, colorsPage3.flowerGreen);
+                drawPixel(x + 3, y + 1, colorsPage3.flowerGreenDark);
+                drawPixel(x - 1, y, colorsPage3.flowerRed);
+                drawPixel(x, y, colorsPage3.flowerPink);
+                drawPixel(x + 1, y, colorsPage3.flowerRed);
+                drawPixel(x + 2, y, colorsPage3.flowerPink);
+                drawPixel(x + 3, y, colorsPage3.flowerRed);
+                drawPixel(x + 4, y, colorsPage3.flowerPink);
+                drawPixel(x + 1, y - 1, colorsPage3.flowerDark);
+                drawPixel(x + 2, y - 1, colorsPage3.flowerPink);
+            }
+        }
+        
+        function drawFlowerLarge(x, y, extended = false) {
+            if (!extended) {
+                for (let i = 0; i < 4; i++) {
+                    drawPixel(x + i, y + 3, colorsPage3.pot);
+                    drawPixel(x + i, y + 4, colorsPage3.potDark);
+                    drawPixel(x + i, y + 2, colorsPage3.flowerGreen);
+                }
+                drawPixel(x, y + 1, colorsPage3.flowerGreenDark);
+                drawPixel(x + 1, y + 1, colorsPage3.flowerGreen);
+                drawPixel(x + 2, y + 1, colorsPage3.flowerGreen);
+                drawPixel(x + 3, y + 1, colorsPage3.flowerGreenDark);
+                drawPixel(x - 1, y, colorsPage3.flowerRed);
+                drawPixel(x, y, colorsPage3.flowerPink);
+                drawPixel(x + 1, y, colorsPage3.flowerRed);
+                drawPixel(x, y - 1, colorsPage3.flowerDark);
+                drawPixel(x + 1, y - 1, colorsPage3.flowerPink);
+                drawPixel(x + 2, y - 1, colorsPage3.flowerRed);
+                drawPixel(x + 2, y, colorsPage3.flowerPink);
+                drawPixel(x + 3, y, colorsPage3.flowerRed);
+                drawPixel(x + 4, y, colorsPage3.flowerPink);
+                drawPixel(x + 3, y - 1, colorsPage3.flowerDark);
+            } else {
+                for (let i = 0; i < 4; i++) {
+                    drawPixel(x + i, y + 3, colorsPage3.pot);
+                    drawPixel(x + i, y + 4, colorsPage3.potDark);
+                    drawPixel(x + i, y + 2, colorsPage3.flowerGreen);
+                }
+                drawPixel(x, y + 1, colorsPage3.flowerGreenDark);
+                drawPixel(x + 1, y + 1, colorsPage3.flowerGreen);
+                drawPixel(x + 2, y + 1, colorsPage3.flowerGreen);
+                drawPixel(x + 3, y + 1, colorsPage3.flowerGreenDark);
+                drawPixel(x - 1, y, colorsPage3.flowerRed);
+                drawPixel(x, y, colorsPage3.flowerPink);
+                drawPixel(x + 1, y, colorsPage3.flowerRed);
+                drawPixel(x, y - 1, colorsPage3.flowerDark);
+                drawPixel(x + 1, y - 1, colorsPage3.flowerPink);
+                drawPixel(x + 2, y - 1, colorsPage3.flowerRed);
+                drawPixel(x + 2, y, colorsPage3.flowerPink);
+                drawPixel(x + 3, y, colorsPage3.flowerRed);
+                drawPixel(x + 4, y, colorsPage3.flowerPink);
+                drawPixel(x + 3, y - 1, colorsPage3.flowerDark);
+            }
+        }
+        
+        function drawMan(xOffset, handInPocket, flowerSize, givingFlower) {
+            const x = 15 + xOffset;
+            const y = 20;
+            
+            for (let i = 2; i <= 6; i++) drawPixel(x + i, y, colorsPage3.manHairDark);
+            for (let i = 1; i <= 7; i++) drawPixel(x + i, y + 1, colorsPage3.manHairDark);
+            for (let i = 1; i <= 2; i++) drawPixel(x + i, y + 2, colorsPage3.manHairDark);
+            for (let i = 6; i <= 7; i++) drawPixel(x + i, y + 2, colorsPage3.manHairDark);
+            drawPixel(x + 3, y + 1, colorsPage3.manHairMid);
+            drawPixel(x + 4, y + 1, colorsPage3.manHairMid);
+            
+            for (let i = 2; i <= 6; i++) {
+                for (let j = 2; j <= 5; j++) {
+                    drawPixel(x + i, y + j, colorsPage3.manSkin);
+                }
+            }
+            for (let i = 5; i <= 6; i++) {
+                drawPixel(x + i, y + 4, colorsPage3.manSkinDark);
+                drawPixel(x + i, y + 5, colorsPage3.manSkinDark);
+            }
+            drawPixel(x + 3, y + 3, colorsPage3.black);
+            drawPixel(x + 5, y + 3, colorsPage3.black);
+            drawPixel(x + 4, y + 4, colorsPage3.black);
+            
+            drawPixel(x + 3, y + 6, colorsPage3.manSkin);
+            drawPixel(x + 4, y + 6, colorsPage3.manSkin);
+            drawPixel(x + 5, y + 6, colorsPage3.manSkin);
+            
+            for (let i = 2; i <= 6; i++) {
+                for (let j = 7; j <= 11; j++) {
+                    drawPixel(x + i, y + j, colorsPage3.manShirtMid);
+                }
+            }
+            drawPixel(x + 3, y + 7, colorsPage3.manShirtLight);
+            drawPixel(x + 4, y + 7, colorsPage3.manShirtLight);
+            drawPixel(x + 4, y + 8, colorsPage3.manShirtLight);
+            drawPixel(x + 2, y + 10, colorsPage3.manShirtDark);
+            drawPixel(x + 2, y + 11, colorsPage3.manShirtDark);
+            drawPixel(x + 6, y + 10, colorsPage3.manShirtDark);
+            drawPixel(x + 6, y + 11, colorsPage3.manShirtDark);
+            
+            drawPixel(x + 1, y + 8, colorsPage3.manSkin);
+            drawPixel(x + 0, y + 9, colorsPage3.manSkin);
+            drawPixel(x + 0, y + 10, colorsPage3.manSkin);
+            
+            if (handInPocket) {
+                drawPixel(x + 7, y + 8, colorsPage3.manSkin);
+                drawPixel(x + 7, y + 9, colorsPage3.manSkinDark);
+            } else if (givingFlower) {
+                drawPixel(x + 7, y + 8, colorsPage3.manSkin);
+                drawPixel(x + 8, y + 8, colorsPage3.manSkin);
+                drawPixel(x + 9, y + 9, colorsPage3.manSkin);
+                drawPixel(x + 10, y + 9, colorsPage3.manSkin);
+            } else {
+                drawPixel(x + 7, y + 8, colorsPage3.manSkin);
+                drawPixel(x + 7, y + 9, colorsPage3.manSkin);
+                drawPixel(x + 7, y + 10, colorsPage3.manSkin);
+            }
+            
+            if (flowerSize === 'small') {
+                if (givingFlower) {
+                    drawFlowerSmall(x + 10, y + 7, true);
+                } else {
+                    drawFlowerSmall(x + 7, y + 10, false);
+                }
+            } else if (flowerSize === 'medium') {
+                if (givingFlower) {
+                    drawFlowerMedium(x + 9, y + 6, true);
+                } else {
+                    drawFlowerMedium(x + 6, y + 9, false);
+                }
+            } else if (flowerSize === 'large') {
+                if (givingFlower) {
+                    drawFlowerLarge(x + 9, y + 6, true);
+                } else {
+                    drawFlowerLarge(x + 6, y + 8, false);
+                }
+            }
+            
+            for (let i = 2; i <= 6; i++) {
+                for (let j = 12; j <= 16; j++) {
+                    drawPixel(x + i, y + j, colorsPage3.manPantsMid);
+                }
+            }
+            for (let i = 2; i <= 3; i++) {
+                for (let j = 14; j <= 16; j++) {
+                    drawPixel(x + i, y + j, colorsPage3.manPantsDark);
+                }
+            }
+            drawPixel(x + 2, y + 17, colorsPage3.manPantsMid);
+            drawPixel(x + 3, y + 17, colorsPage3.manPantsMid);
+            drawPixel(x + 5, y + 17, colorsPage3.manPantsMid);
+            drawPixel(x + 6, y + 17, colorsPage3.manPantsMid);
+            drawPixel(x + 2, y + 18, colorsPage3.manShoe);
+            drawPixel(x + 3, y + 18, colorsPage3.manShoe);
+            drawPixel(x + 1, y + 18, colorsPage3.manShoe);
+            drawPixel(x + 5, y + 18, colorsPage3.manShoe);
+            drawPixel(x + 6, y + 18, colorsPage3.manShoe);
+            drawPixel(x + 7, y + 18, colorsPage3.manShoe);
+        }
+        
+        function drawGirl(lookingAtFlower, isShy, hasFlower, showHeart) {
+            const x = 38;
+            const y = 20;
+            
+            for (let i = 2; i <= 6; i++) drawPixel(x + i, y, colorsPage3.girlHairDark);
+            for (let i = 1; i <= 7; i++) drawPixel(x + i, y + 1, colorsPage3.girlHairDark);
+            for (let i = 1; i <= 2; i++) {
+                for (let j = 2; j <= 5; j++) {
+                    drawPixel(x + i, y + j, colorsPage3.girlHairDark);
+                }
+            }
+            for (let i = 6; i <= 7; i++) {
+                for (let j = 2; j <= 7; j++) {
+                    drawPixel(x + i, y + j, colorsPage3.girlHairDark);
+                }
+            }
+            drawPixel(x + 3, y + 1, colorsPage3.girlHairMid);
+            drawPixel(x + 4, y + 1, colorsPage3.girlHairMid);
+            drawPixel(x + 1, y + 6, colorsPage3.girlHairDark);
+            drawPixel(x + 1, y + 7, colorsPage3.girlHairDark);
+            drawPixel(x + 7, y + 8, colorsPage3.girlHairDark);
+            
+            for (let i = 2; i <= 6; i++) {
+                for (let j = 2; j <= 5; j++) {
+                    drawPixel(x + i, y + j, colorsPage3.girlSkin);
+                }
+            }
+            for (let i = 2; i <= 3; i++) {
+                drawPixel(x + i, y + 4, colorsPage3.girlSkinDark);
+                drawPixel(x + i, y + 5, colorsPage3.girlSkinDark);
+            }
+            
+            if (isShy) {
+                drawPixel(x + 3, y + 3, colorsPage3.black);
+                drawPixel(x + 5, y + 3, colorsPage3.black);
+                drawPixel(x + 2, y + 4, colorsPage3.blush);
+                drawPixel(x + 6, y + 4, colorsPage3.blush);
+            } else if (lookingAtFlower) {
+                drawPixel(x + 3, y + 4, colorsPage3.black);
+                drawPixel(x + 5, y + 4, colorsPage3.black);
+            } else {
+                drawPixel(x + 3, y + 3, colorsPage3.black);
+                drawPixel(x + 5, y + 3, colorsPage3.black);
+            }
+            
+            if (isShy || hasFlower) {
+                drawPixel(x + 3, y + 5, colorsPage3.black);
+                drawPixel(x + 4, y + 5, colorsPage3.black);
+                drawPixel(x + 5, y + 5, colorsPage3.black);
+            } else {
+                drawPixel(x + 4, y + 5, colorsPage3.black);
+            }
+            
+            drawPixel(x + 3, y + 6, colorsPage3.girlSkin);
+            drawPixel(x + 4, y + 6, colorsPage3.girlSkin);
+            drawPixel(x + 5, y + 6, colorsPage3.girlSkin);
+            
+            for (let i = 2; i <= 6; i++) {
+                for (let j = 7; j <= 11; j++) {
+                    drawPixel(x + i, y + j, colorsPage3.girlShirtRed);
+                }
+            }
+            drawPixel(x + 2, y + 10, colorsPage3.girlShirtDark);
+            drawPixel(x + 2, y + 11, colorsPage3.girlShirtDark);
+            
+            drawPixel(x + 1, y + 8, colorsPage3.girlSkin);
+            drawPixel(x + 0, y + 9, colorsPage3.girlSkin);
+            drawPixel(x + 0, y + 10, colorsPage3.girlSkin);
+            drawPixel(x + 7, y + 8, colorsPage3.girlSkin);
+            drawPixel(x + 8, y + 9, colorsPage3.girlSkin);
+            drawPixel(x + 8, y + 10, colorsPage3.girlSkin);
+            
+            if (hasFlower) {
+                drawFlowerLarge(x - 1, y + 8, false);
+            }
+            
+            for (let i = 2; i <= 6; i++) {
+                for (let j = 12; j <= 16; j++) {
+                    drawPixel(x + i, y + j, colorsPage3.girlPantsMid);
+                }
+            }
+            for (let i = 2; i <= 3; i++) {
+                for (let j = 14; j <= 16; j++) {
+                    drawPixel(x + i, y + j, colorsPage3.girlPantsDark);
+                }
+            }
+            drawPixel(x + 2, y + 17, colorsPage3.girlPantsMid);
+            drawPixel(x + 3, y + 17, colorsPage3.girlPantsMid);
+            drawPixel(x + 5, y + 17, colorsPage3.girlPantsMid);
+            drawPixel(x + 6, y + 17, colorsPage3.girlPantsMid);
+            drawPixel(x + 2, y + 18, colorsPage3.girlShoe);
+            drawPixel(x + 3, y + 18, colorsPage3.girlShoe);
+            drawPixel(x + 1, y + 18, colorsPage3.girlShoe);
+            drawPixel(x + 5, y + 18, colorsPage3.girlShoe);
+            drawPixel(x + 6, y + 18, colorsPage3.girlShoe);
+            drawPixel(x + 7, y + 18, colorsPage3.girlShoe);
+            
+            if (showHeart) {
+                const hx = x + 2;
+                const hy = y - 6;
+                drawPixel(hx + 1, hy, colorsPage3.heart);
+                drawPixel(hx + 3, hy, colorsPage3.heart);
+                drawPixel(hx, hy + 1, colorsPage3.heart);
+                drawPixel(hx + 1, hy + 1, colorsPage3.heartDark);
+                drawPixel(hx + 2, hy + 1, colorsPage3.heart);
+                drawPixel(hx + 3, hy + 1, colorsPage3.heartDark);
+                drawPixel(hx + 4, hy + 1, colorsPage3.heart);
+                drawPixel(hx, hy + 2, colorsPage3.heart);
+                drawPixel(hx + 1, hy + 2, colorsPage3.heart);
+                drawPixel(hx + 2, hy + 2, colorsPage3.heartDark);
+                drawPixel(hx + 3, hy + 2, colorsPage3.heart);
+                drawPixel(hx + 4, hy + 2, colorsPage3.heart);
+                drawPixel(hx + 1, hy + 3, colorsPage3.heart);
+                drawPixel(hx + 2, hy + 3, colorsPage3.heart);
+                drawPixel(hx + 3, hy + 3, colorsPage3.heart);
+                drawPixel(hx + 2, hy + 4, colorsPage3.heart);
+            }
+        }
+        
+        function drawSmallHeart(x, y, mainColor, accentColor) {
+            drawPixel(x, y, mainColor);
+            drawPixel(x + 2, y, mainColor);
+            drawPixel(x - 1, y + 1, mainColor);
+            drawPixel(x, y + 1, accentColor);
+            drawPixel(x + 1, y + 1, mainColor);
+            drawPixel(x + 2, y + 1, accentColor);
+            drawPixel(x + 3, y + 1, mainColor);
+            drawPixel(x, y + 2, mainColor);
+            drawPixel(x + 1, y + 2, mainColor);
+            drawPixel(x + 2, y + 2, mainColor);
+            drawPixel(x + 1, y + 3, mainColor);
+        }
+        
+        function drawFrame(frameIndex) {
+            clearCanvas();
+            
+            switch(frameIndex) {
+                case 0: drawMan(-8, false, null, false); drawGirl(false, false, false, false); break;
+                case 1: drawMan(-6, false, null, false); drawGirl(false, false, false, false); break;
+                case 2: drawMan(-3, false, null, false); drawGirl(false, false, false, false); break;
+                case 3: drawMan(0, false, null, false); drawGirl(false, false, false, false); break;
+                case 4: drawMan(0, true, null, false); drawGirl(false, false, false, false); break;
+                case 5: drawMan(0, false, 'small', false); drawGirl(false, false, false, false); break;
+                case 6: drawMan(0, false, 'medium', false); drawGirl(false, false, false, false); break;
+                case 7: drawMan(0, false, 'large', false); drawGirl(false, false, false, false); break;
+                case 8: drawMan(0, false, 'large', true); drawGirl(false, false, false, false); break;
+                case 9: drawMan(0, false, 'large', true); drawGirl(false, false, false, false); break;
+                case 10: drawMan(0, false, 'large', true); drawGirl(true, false, false, false); break;
+                case 11: drawMan(0, false, 'large', true); drawGirl(true, false, false, false); break;
+                case 12: drawMan(0, false, 'large', true); drawGirl(false, true, false, false); break;
+                case 13: drawMan(2, false, 'large', true); drawGirl(false, true, false, false); break;
+                case 14: drawMan(5, false, null, false); drawGirl(false, false, true, false); break;
+                case 15:
+                    drawMan(8, false, null, false);
+                    drawGirl(false, false, true, true);
+                    drawSmallHeart(42, 6, colorsPage3.heart, colorsPage3.heartDark);
+                    drawSmallHeart(48, 9, colorsPage3.heartDark, colorsPage3.heart);
+                    break;
+                case 16:
+                    drawMan(8, false, null, false);
+                    drawGirl(false, false, true, true);
+                    drawSmallHeart(42, 6, colorsPage3.heart, colorsPage3.heartDark);
+                    drawSmallHeart(48, 9, colorsPage3.heartDark, colorsPage3.heart);
+                    drawSmallHeart(28, 8, colorsPage3.heartDark, colorsPage3.heart);
+                    drawSmallHeart(52, 14, colorsPage3.heart, colorsPage3.heartDark);
+                    drawSmallHeart(35, 12, colorsPage3.heart, colorsPage3.heartDark);
+                    break;
+                case 17:
+                    drawMan(8, false, null, false);
+                    drawGirl(false, false, true, true);
+                    drawSmallHeart(20, 10, colorsPage3.heart, colorsPage3.heartDark);
+                    drawSmallHeart(28, 8, colorsPage3.heartDark, colorsPage3.heart);
+                    drawSmallHeart(35, 12, colorsPage3.heart, colorsPage3.heartDark);
+                    drawSmallHeart(48, 9, colorsPage3.heartDark, colorsPage3.heart);
+                    drawSmallHeart(52, 14, colorsPage3.heart, colorsPage3.heartDark);
+                    drawSmallHeart(42, 6, colorsPage3.heart, colorsPage3.heartDark);
+                    drawSmallHeart(24, 15, colorsPage3.heartDark, colorsPage3.heart);
+                    drawSmallHeart(50, 7, colorsPage3.heart, colorsPage3.heartDark);
+                    drawSmallHeart(32, 9, colorsPage3.heartDark, colorsPage3.heart);
+                    break;
+            }
+        }
+        
+        function nextFrame() {
+            currentFrame = (currentFrame + 1) % 18;
+            drawFrame(currentFrame);
+        }
+        
+        function startAnimation() {
+            if (!isPlaying) {
+                isPlaying = true;
+                animationInterval = setInterval(nextFrame, 500);
+            }
+        }
+        
+        function stopAnimation() {
+            if (isPlaying) {
+                clearInterval(animationInterval);
+                isPlaying = false;
+            }
+        }
+
+        function createFloatingHearts() {
+            const heartsBg = document.getElementById('heartsBg');
+            const heartEmojis = ['💕', '💖', '💗', '💓', '💝'];
+            
+            setInterval(() => {
+                const heart = document.createElement('div');
+                heart.className = 'heart-float';
+                heart.textContent = heartEmojis[Math.floor(Math.random() * heartEmojis.length)];
+                heart.style.left = Math.random() * 100 + '%';
+                heart.style.animationDuration = (Math.random() * 3 + 5) + 's';
+                heart.style.animationDelay = Math.random() * 2 + 's';
+                heartsBg.appendChild(heart);
+                
+                setTimeout(() => heart.remove(), 8000);
+            }, 800);
+        }
+
+        // Coupon Popup Handlers
+        const giftBtn = document.getElementById('giftBtn');
+        const couponOverlay = document.getElementById('couponOverlay');
+        const couponClose = document.getElementById('couponClose');
+
+        giftBtn.addEventListener('click', function() {
+            couponOverlay.classList.add('show');
+        });
+
+        couponClose.addEventListener('click', function() {
+            couponOverlay.classList.remove('show');
+        });
+
+        couponOverlay.addEventListener('click', function(e) {
+            if (e.target === couponOverlay) {
+                couponOverlay.classList.remove('show');
+            }
+        });
+
+        function showPage(pageNum) {
+            document.querySelectorAll('.page').forEach(page => {
+                page.classList.remove('active');
+            });
+            document.getElementById('page' + pageNum).classList.add('active');
+            
+            // Reset Yes button position when going back to page 2
+            if (pageNum === 2) {
+                btnYes.style.transform = 'translate(0px, 0px)';
+                btnYes.textContent = 'YES';
+                attempts = 0;
+                
+                stopAnimation();
+                stopAnimationPage4();
+                stopAnimationPage7();
+                currentFramePage2 = 0;
+                drawFramePage2(0);
+                startAnimationPage2();
+            } else if (pageNum === 3) {
+                stopAnimationPage2();
+                stopAnimationPage4();
+                stopAnimationPage7();
+                currentFrame = 0;
+                drawFrame(0);
+                startAnimation();
+            } else if (pageNum === 4) {
+                stopAnimation();
+                stopAnimationPage2();
+                stopAnimationPage7();
+                currentFramePage4 = 0;
+                drawFramePage4(0);
+                startAnimationPage4();
+            } else if (pageNum === 7) {
+                stopAnimation();
+                stopAnimationPage2();
+                stopAnimationPage4();
+                currentFramePage7 = 0;
+                drawFramePage7(0);
+                startAnimationPage7();
+                // Reset No button using transform like Page 2
+                btnRainyNo.style.transform = 'translate(0px, 0px)';
+                btnRainyNo.textContent = 'No';
+                attemptsPage7 = 0;
+            } else {
+                stopAnimation();
+                stopAnimationPage2();
+                stopAnimationPage4();
+                stopAnimationPage7();
+            }
+        }
+
+        document.getElementById('btnNo').addEventListener('click', function() {
+            stopAnimation();
+            createConfetti();
+            setTimeout(() => {
+                showPage(3);
+            }, 300);
+        });
+
+        const btnYes = document.getElementById('btnYes');
+        let attempts = 0;
+        
+        function moveYesButton(e) {
+            const buttonRect = btnYes.getBoundingClientRect();
+            
+            let cursorX, cursorY;
+            if (e.type === 'touchstart' || e.type === 'touchmove') {
+                cursorX = e.touches[0].clientX;
+                cursorY = e.touches[0].clientY;
+            } else {
+                cursorX = e.clientX;
+                cursorY = e.clientY;
+            }
+            
+            const buttonCenterX = buttonRect.left + buttonRect.width / 2;
+            const buttonCenterY = buttonRect.top + buttonRect.height / 2;
+            
+            const deltaX = buttonCenterX - cursorX;
+            const deltaY = buttonCenterY - cursorY;
+            const distance = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
+            
+            const escapeDistance = 150;
+            const moveX = (deltaX / distance) * escapeDistance;
+            const moveY = (deltaY / distance) * escapeDistance;
+            
+            const currentTransform = btnYes.style.transform;
+            const currentMatch = currentTransform.match(/translate\(([^,]+),\s*([^)]+)\)/);
+            const currentX = currentMatch ? parseFloat(currentMatch[1]) : 0;
+            const currentY = currentMatch ? parseFloat(currentMatch[2]) : 0;
+            
+            const newX = currentX + moveX;
+            const newY = currentY + moveY;
+            
+            btnYes.style.transition = 'transform 0.4s ease';
+            btnYes.style.transform = `translate(${newX}px, ${newY}px)`;
+            
+            attempts++;
+            if (attempts > 3) {
+                btnYes.textContent = 'YES?? 🥺';
+            }
+            if (attempts > 7) {
+                btnYes.textContent = 'Really?? 😢';
+            }
+        }
+
+        btnYes.addEventListener('mouseenter', moveYesButton);
+        btnYes.addEventListener('touchstart', moveYesButton);
+        
+        btnYes.addEventListener('click', function(e) {
+            e.preventDefault();
+            moveYesButton(e);
+        });
+
+        document.getElementById('btnFinalYes').addEventListener('click', function() {
+            createConfetti();
+            setTimeout(() => {
+                showPage(5);
+            }, 300);
+        });
+
+        document.getElementById('btnFinalNo').addEventListener('click', function() {
+            showPage(7);
+        });
+
+        // Page 7 - Rainy Page Button Interactions
+        const btnRainyYes = document.getElementById('btnRainyYes');
+        const btnRainyNo = document.getElementById('btnRainyNo');
+        let attemptsPage7 = 0;
+
+        btnRainyYes.addEventListener('click', function() {
+            showPage(4);
+        });
+
+        // Use same technique as Page 2 - mouseenter with transform
+        function moveNoButton(e) {
+            const buttonRect = btnRainyNo.getBoundingClientRect();
+            
+            let cursorX, cursorY;
+            if (e.type === 'touchstart' || e.type === 'touchmove') {
+                cursorX = e.touches[0].clientX;
+                cursorY = e.touches[0].clientY;
+            } else {
+                cursorX = e.clientX;
+                cursorY = e.clientY;
+            }
+            
+            const buttonCenterX = buttonRect.left + buttonRect.width / 2;
+            const buttonCenterY = buttonRect.top + buttonRect.height / 2;
+            
+            const deltaX = buttonCenterX - cursorX;
+            const deltaY = buttonCenterY - cursorY;
+            const distance = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
+            
+            const escapeDistance = 150;
+            const moveX = (deltaX / distance) * escapeDistance;
+            const moveY = (deltaY / distance) * escapeDistance;
+            
+            const currentTransform = btnRainyNo.style.transform;
+            const currentMatch = currentTransform.match(/translate\(([^,]+),\s*([^)]+)\)/);
+            const currentX = currentMatch ? parseFloat(currentMatch[1]) : 0;
+            const currentY = currentMatch ? parseFloat(currentMatch[2]) : 0;
+            
+            const newX = currentX + moveX;
+            const newY = currentY + moveY;
+            
+            btnRainyNo.style.transition = 'transform 0.4s ease';
+            btnRainyNo.style.transform = `translate(${newX}px, ${newY}px)`;
+            
+            attemptsPage7++;
+            const messages = [
+                "", // First attempt no change
+                "", 
+                "",
+                "Wait...",
+                "Don't go!",
+                "Please stay!",
+                "Come back!",
+                "One more chance?"
+            ];
+            
+            if (attemptsPage7 >= 3 && attemptsPage7 < messages.length) {
+                btnRainyNo.textContent = messages[attemptsPage7];
+            }
+        }
+
+        btnRainyNo.addEventListener('mouseenter', moveNoButton);
+        btnRainyNo.addEventListener('touchstart', moveNoButton);
+        
+        btnRainyNo.addEventListener('click', function(e) {
+            e.preventDefault();
+            moveNoButton(e);
+        });
+
+        function createConfetti() {
+            const colors = ['#FF8FAB', '#FFB3C6', '#E63946', '#FF6B9D', '#FFD700'];
+            for (let i = 0; i < 100; i++) {
+                setTimeout(() => {
+                    const confetti = document.createElement('div');
+                    confetti.className = 'confetti';
+                    confetti.style.left = Math.random() * 100 + '%';
+                    confetti.style.top = '-10px';
+                    confetti.style.background = colors[Math.floor(Math.random() * colors.length)];
+                    confetti.style.animationDuration = (Math.random() * 2 + 2) + 's';
+                    confetti.style.animationDelay = Math.random() * 0.5 + 's';
+                    document.body.appendChild(confetti);
+                    
+                    setTimeout(() => confetti.remove(), 3000);
+                }, i * 30);
+            }
+        }
+
+        createFloatingHearts();
+        drawFrame(0);
+        drawFramePage2(0);
+        drawFramePage4(0);
+        drawFramePage7(0);
+    </script>
+</body>
+</html>
